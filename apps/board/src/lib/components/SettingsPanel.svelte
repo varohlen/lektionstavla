@@ -220,6 +220,10 @@
         </div>
 
         <div class="section section--footer">
+            <p class="stats-note">
+                Vi räknar hur många gånger tavlan öppnas. Bara antalet sparas, och inget om dig:
+                ingen IP-adress, inget id och inga kakor.
+            </p>
             <a class="site-link" href="https://lektionstavla.se" target="_blank" rel="noopener">
                 lektionstavla.se
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -549,6 +553,13 @@
     .section--footer {
         padding-bottom: 0;
         text-align: center;
+    }
+
+    .stats-note {
+        margin: 0 0 0.5rem;
+        font-size: 0.68rem;
+        line-height: 1.4;
+        color: var(--muted);
     }
 
     .site-link {

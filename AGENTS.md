@@ -72,6 +72,22 @@ apps/
 - `vp run deploy:partille` bygger med `THEME=partille-gymnasium` och deployar med `wrangler.partille.jsonc`. Båda varianterna använder samma byggkatalog `.svelte-kit/cloudflare`; bygg rätt tema inför varje deploy.
 - Landing saknar deploy-, check- och testskript i `package.json`; dess README är Astro-startmallens dokumentation.
 
+## Besöksstatistik
+
+Tavlan räknas i Viktors besöksstatistik. Designen står i repot `besok` (`DESIGN.md`).
+
+- **Inget om besökaren.** Ingen IP-adress, hel user agent, hash, id eller kaka, och inget i localStorage för statistikens skull.
+  Inställningspanelen säger vad som räknas.
+- `apps/board/src/hooks.server.ts` räknar varje HTML-sida som servern svarar med, och skriver en rad till Analytics Engine
+  (bindningen `BESOK`, datasetet `besok`). Tavlan har inga sidbyten i webbläsaren och ingen service worker, så ingen signal behövs.
+- Sajtens namn står i `vars.BESOK_SAJT` i varje wrangler-fil: `lektionstavla-app` och `lektionstavla-partille`.
+  En ny skolvariant får en egen wrangler-fil med eget namn.
+- Bara sökvägarna i `SIDOR` (`src/lib/server/besokSokvag.ts`) sparas under sitt namn. Allt annat blir `/(annan)`, och frågedelen
+  sparas aldrig, så att inga rums-, tavel- eller klasskoder hamnar i datasetet. Lägg en ny sida i `SIDOR` bara om sökvägen inte kan
+  innehålla en kod.
+- `src/lib/server/besok.ts` är en kopia från repot besok. Ändra den där och kopiera med `pnpm kopiera`. Den formateras och lintas inte här.
+- Landningssidan räknas inte än: dess driftsättning finns inte i repot.
+
 ## Linear
 
 Ärenden för detta repo ligger i Linear-teamet VIK, projektet "lektionstavla.se". Använd befintliga etiketter (t.ex. Innehåll, Bug, Feature, Improvement, Interaktivitet, Bedömning, Bilder/R2, Källor, Beslut, Plattform). Skapa inte nya projekt eller etiketter utan att fråga.
