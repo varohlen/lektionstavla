@@ -9,4 +9,7 @@
     "directory": ".svelte-kit/cloudflare",
   },
   "workers_dev": true,
+  // Besöksstatistiken (repot besok). Bara antal sparas, inget om besökaren. Se src/hooks.server.ts.
+  "analytics_engine_datasets": [{ "binding": "BESOK", "dataset": "besok" }],
+  "vars": { "BESOK_SAJT": "lektionstavla-app" },
 }
