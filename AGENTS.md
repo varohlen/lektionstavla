@@ -73,7 +73,7 @@ apps/
 
 - `THEME` väljs vid bygge, inte i webbläsaren. `svelte.config.js` kopplar `$theme` till temamappen; utan miljövariabel används `default`.
 - Teman styr profil och utseende. Widgetutbud och startlayout kommer från `src/lib/board/definitions.ts` via `src/lib/variant/core.ts`, och `default.ts` kan ändra dem för en variant.
-- Ny widgettyp: lägg till den i `WidgetType` (`src/lib/variant/types.ts`), dess fält i `WidgetInstance` (`src/lib/board/types.ts`), en post i `definitions.ts` och en gren i `BoardWidget.svelte`. `restore` i posten måste tåla vad som helst, eftersom tavlor kan komma från en fil. Testerna i `restore.test.ts` prövar varje typ automatiskt.
+- Ny widgettyp: lägg till den i `WidgetType` (`src/lib/variant/types.ts`), dess fält i `WidgetInstance` (`src/lib/board/types.ts`), en post i `definitions.ts` och en gren i `BoardWidget.svelte`. `restore` i posten måste tåla vad som helst, eftersom tavlor kan komma från en fil. Testerna i `restore.test.ts` prövar varje typ automatiskt. Lägg också till den i `widgetGroups` på landningssidan (`apps/landing/src/pages/index.astro`).
 - Tavlan ändras bara genom metoderna i `Board` (`src/lib/board/board.svelte.ts`). Det som går att ångra anropar `#record` före ändringen. Det som lektionen gör med en widget (startade klockor, dragna namn, trafikljusets färg) ångras inte: nya sådana fält ska in i `LIVE_FIELDS` i `history.ts`, eller i `LIVE_NAME_FIELDS` om de bygger på namnlistan.
 - En sparad tavla förblir kopplad via `libraryId`, så att den går att spara igen. En mall öppnas som en okopplad kopia.
 - Bilder krymps och sparas som data-URL:er i tavlan. localStorage rymmer runt fem miljoner tecken; när det tar slut visas en varning. Bilder från andra adresser tillåts inte.
