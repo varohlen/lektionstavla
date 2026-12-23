@@ -1,3 +1,4 @@
+import { MAX_COUNTDOWN_SECONDS } from "./definitions";
 import { getWidgetRemainingSeconds, pauseWidgetClocks } from "./time";
 import type { WidgetInstance } from "./types";
 
@@ -5,8 +6,6 @@ import type { WidgetInstance } from "./types";
  * Setting and starting the two countdown widgets. They store the same things
  * under different names, and the analog dial shows two hours at most.
  */
-const MAX_SECONDS = { timer: 359_999, lessonTimer: 120 * 60 };
-
 export type CountdownWidget = WidgetInstance & { type: "timer" | "lessonTimer" };
 
 export function isCountdown(widget: WidgetInstance | undefined): widget is CountdownWidget {
@@ -43,7 +42,7 @@ function write(
 
 /** Sets a new time and stops the countdown. */
 export function setCountdown(widget: CountdownWidget, seconds: number) {
-  const duration = Math.max(0, Math.min(MAX_SECONDS[widget.type], Math.floor(seconds)));
+  const duration = Math.max(0, Math.min(MAX_COUNTDOWN_SECONDS[widget.type], Math.floor(seconds)));
   write(widget, { duration, remaining: duration, endsAt: null });
 }
 
@@ -68,7 +67,7 @@ export function toggleCountdown(widget: CountdownWidget, nowMs: number) {
 /** Adds time. A countdown that has just finished starts again. */
 export function extendCountdown(widget: CountdownWidget, seconds: number, nowMs: number) {
   const before = getWidgetRemainingSeconds(widget, nowMs);
-  const remaining = Math.min(MAX_SECONDS[widget.type], before + seconds);
+  const remaining = Math.min(MAX_COUNTDOWN_SECONDS[widget.type], before + seconds);
   const finished = before === 0 && getDuration(widget) > 0;
 
   write(widget, {
@@ -95,7 +94,7 @@ export function runCountdownUntil(
 
   const seconds = Math.ceil((target.getTime() - now.getTime()) / 1000);
   if (seconds <= 0) return "passed";
-  if (seconds > MAX_SECONDS[widget.type]) return "too-long";
+  if (seconds > MAX_COUNTDOWN_SECONDS[widget.type]) return "too-long";
 
   write(widget, { duration: seconds, remaining: seconds, endsAt: target.getTime() });
   return null;

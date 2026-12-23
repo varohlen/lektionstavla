@@ -10,7 +10,12 @@ export type WidgetType =
   | "timer"
   | "stopwatch"
   | "qrcode"
-  | "trelson";
+  | "trelson"
+  | "schedule"
+  | "randomName"
+  | "groups"
+  | "trafficLight"
+  | "image";
 
 export type WidgetReadiness = "ready" | "beta" | "prototype";
 

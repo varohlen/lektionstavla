@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ResizeCorner } from '$lib/board';
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy, untrack } from 'svelte';
 	import { Editor, type JSONContent } from '@tiptap/core';
 	import { FontFamily } from '@tiptap/extension-text-style/font-family';
 	import StarterKit from '@tiptap/starter-kit';
@@ -77,6 +77,8 @@
 
 	let editorElement = $state<HTMLDivElement | null>(null);
 	let editor = $state<Editor | null>(null);
+	/** What the editor shows, as it was last sent or received. */
+	let lastValue = untrack(() => value);
 	let isBold = $state(false);
 	let isItalic = $state(false);
 	let isBulletList = $state(false);
@@ -266,7 +268,8 @@
 			},
 			content: value || '',
 			onUpdate: ({ editor: ed }) => {
-				onValueChange(ed.getHTML());
+				lastValue = ed.getHTML();
+				onValueChange(lastValue);
 			},
 			onSelectionUpdate: ({ editor: ed }) => {
 				updateToolbarState(ed);
@@ -304,13 +307,12 @@
 		editor?.destroy();
 	});
 
+	// Changes from outside, such as undo. What is typed here is already shown, and
+	// setting it again would move the cursor.
 	$effect(() => {
-		if (!editor) return;
-		if (editor.isFocused) return;
-		const current = editor.getHTML();
-		if (current !== value) {
-			editor.commands.setContent(value || '', { emitUpdate: false });
-		}
+		if (value === lastValue) return;
+		lastValue = value;
+		editor?.commands.setContent(value || '', { emitUpdate: false });
 	});
 
 	$effect(() => {

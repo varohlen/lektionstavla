@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { fly } from "svelte/transition";
-	import { WIDGET_CATEGORY_ORDER, widgetCategories } from "$lib/board";
+	import { WIDGET_CATEGORY_ORDER, widgetDefinitions, type WidgetCategory } from "$lib/board";
 	import type { WidgetType } from "$lib/variant";
 
 	type Entry = {
@@ -20,14 +20,15 @@
 	let { open, entries }: Props = $props();
 	let experimentalOpen = $state(false);
 
-	const categoryColors: Record<string, string> = {
+	const categoryColors: Record<WidgetCategory, string> = {
 		"Tid": "var(--brand-primary-500)",
 		"Timer": "var(--brand-warm-500, #e67e22)",
-		"Text": "var(--brand-primary-700, #2d6a4f)",
+		"Text": "color-mix(in srgb, var(--brand-primary-500) 60%, var(--text))",
+		"Klass": "var(--brand-danger-600)",
 		"Övrigt": "var(--muted)",
 	};
 
-	type Category = { name: string; entries: Entry[] };
+	type Category = { name: WidgetCategory; entries: Entry[] };
 
 	const readyEntries = $derived(
 		entries.filter((e) => e.status !== "prototype"),
@@ -39,39 +40,14 @@
 	const categories = $derived<Category[]>(
 		WIDGET_CATEGORY_ORDER.map((name) => ({
 			name,
-			entries: readyEntries.filter((e) => widgetCategories[e.key] === name),
+			entries: readyEntries.filter((e) => widgetDefinitions[e.key].category === name),
 		})).filter((c) => c.entries.length > 0),
 	);
 </script>
 
-{#snippet widgetIcon(key: string)}
-	{#if key === "digital"}
-		<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M9 10v4M12 10v4M15 10v4" /><circle cx="10.5" cy="12" r="0.5" fill="currentColor" /></svg>
-	{:else if key === "lcd"}
-		<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M7 10h2v1.5H7zM7 12.5h2V14H7zM11 10h2v1.5h-2zM11 12.5h2V14h-2zM15 10h2v4" /></svg>
-	{:else if key === "analog"}
-		<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 3" /></svg>
-	{:else if key === "date"}
-		<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M8 2v4M16 2v4" /></svg>
-	{:else if key === "timer"}
-		<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M10 2h4" /></svg>
-	{:else if key === "lessonTimer"}
-		<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 12V7" /><path d="M12 3a9 9 0 0 1 6.36 2.64" stroke-dasharray="2 2" /></svg>
-	{:else if key === "stopwatch"}
-		<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9v4M10 2h4M19.4 7l1.4-1.4" /></svg>
-	{:else if key === "text"}
-		<svg viewBox="0 0 24 24"><path d="M6 4h12M12 4v16M8 20h8" /></svg>
-	{:else if key === "bodyText"}
-		<svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h10M4 18h12" /></svg>
-	{:else if key === "qrcode"}
-		<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="4" height="4" rx="0.5" /><path d="M21 14h-3v3M21 21h-3v-1M18 21h-1" /></svg>
-	{:else if key === "trelson"}
-		<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="9" cy="10" r="1.2" fill="currentColor" /><circle cx="15" cy="10" r="1.2" fill="currentColor" /><circle cx="9" cy="15" r="1.2" fill="currentColor" /><circle cx="15" cy="15" r="1.2" fill="currentColor" /></svg>
-	{:else if key === "logo"}
-		<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M8 12h8M12 9v6" /></svg>
-	{:else}
-		<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" /></svg>
-	{/if}
+{#snippet widgetIcon(key: WidgetType)}
+	<!-- Markup from widgetDefinitions, never from a board. -->
+	<svg viewBox="0 0 24 24" aria-hidden="true">{@html widgetDefinitions[key].icon}</svg>
 {/snippet}
 
 {#if open}
@@ -163,7 +139,8 @@
 		left: 50%;
 		transform: translateX(-50%);
 		z-index: 19;
-		width: min(40rem, calc(100vw - 2rem));
+		box-sizing: border-box;
+		width: min(68rem, calc(100vw - 2rem));
 		max-height: calc(100vh - 6rem);
 		overflow-y: auto;
 		padding: 1rem 1.25rem;
@@ -187,9 +164,13 @@
 	}
 
 	.category-grid {
-		display: grid;
-		grid-template-columns: repeat(2, 1fr);
-		gap: 1rem;
+		columns: 15rem auto;
+		column-gap: 1rem;
+	}
+
+	.category {
+		margin-bottom: 1rem;
+		break-inside: avoid;
 	}
 
 	.category-label {

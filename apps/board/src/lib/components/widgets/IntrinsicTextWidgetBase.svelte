@@ -77,6 +77,8 @@
 	}: Props = $props();
 
 	let contentElement = $state<HTMLDivElement | null>(null);
+	/** What the element shows, as it was last sent or received. */
+	let lastValue: string | null = null;
 	const metrics = $derived(getIntrinsicTextMetrics(scaleHeight));
 	const fontSize = $derived(`${metrics.fontSize}px`);
 	const padding = $derived(`${metrics.paddingBlock}px ${metrics.paddingInline}px`);
@@ -105,24 +107,31 @@
 		});
 	}
 
-	function handleInput(event: Event) {
-		if (!onInput) return;
-
-		const target = event.currentTarget as HTMLDivElement;
-		onInput(getNormalizedValue(target.innerText || target.textContent || ''));
+	function readValue(element: HTMLDivElement) {
+		lastValue = getNormalizedValue(element.innerText || element.textContent || '');
+		return lastValue;
 	}
 
-	function handleBlur(event: FocusEvent) {
-		if (!onBlur) return;
-
-		const target = event.currentTarget as HTMLDivElement;
-		onBlur(getNormalizedValue(target.innerText || target.textContent || ''), target);
+	function handleInput(event: Event & { currentTarget: HTMLDivElement }) {
+		onInput?.(readValue(event.currentTarget));
 	}
+
+	function handleBlur(event: FocusEvent & { currentTarget: HTMLDivElement }) {
+		onBlur?.(readValue(event.currentTarget), event.currentTarget);
+	}
+
+	// The template must not render the text. Writing to it moves the cursor to the
+	// start, so only changes from outside, such as undo, reach the element.
+	$effect(() => {
+		if (!contentElement || value === lastValue) return;
+		lastValue = value;
+		contentElement.textContent = value;
+		syncWidth();
+	});
 
 	onMount(() => {
 		if (!contentElement) return;
 
-		syncWidth();
 
 		const observer = new ResizeObserver(() => syncWidth());
 		observer.observe(contentElement);
@@ -130,12 +139,6 @@
 		return () => observer.disconnect();
 	});
 
-	$effect(() => {
-		if (!contentElement) return;
-		if (contentElement.textContent === value) return;
-		contentElement.textContent = value;
-		syncWidth();
-	});
 </script>
 
 <WidgetShell
@@ -169,9 +172,7 @@
 		style={textStyle}
 		oninput={handleInput}
 		onblur={handleBlur}
-	>
-		{value}
-	</div>
+	></div>
 </WidgetShell>
 
 <style>
