@@ -107,6 +107,12 @@ importers:
       '@astrojs/svelte':
         specifier: ^8.0.4
         version: 8.1.0(@types/node@26.1.2)(astro@6.2.2(@types/node@26.1.2)(jiti@2.6.1)(lightningcss@1.32.0)(rollup@4.60.3))(jiti@2.6.1)(lightningcss@1.32.0)(svelte@5.55.5)(typescript@5.9.3)
+      '@fontsource-variable/inter':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource-variable/league-spartan':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@tailwindcss/vite':
         specifier: ^4.2.2
         version: 4.2.4(vite@7.3.2(@types/node@26.1.2)(jiti@2.6.1)(lightningcss@1.32.0))

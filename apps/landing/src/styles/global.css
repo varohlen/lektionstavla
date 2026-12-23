@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Typsnitten serveras härifrån, så att inget om besökaren går till Google. */
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/league-spartan/wght.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -38,8 +41,8 @@
 }
 
 @theme {
-	--font-display: "League Spartan", sans-serif;
-	--font-body: "Inter", system-ui, -apple-system, sans-serif;
+	--font-display: "League Spartan Variable", sans-serif;
+	--font-body: "Inter Variable", system-ui, -apple-system, sans-serif;
 
 	--color-indigo-900: #1e1b4b;
 	--color-indigo-800: #283080;

@@ -87,8 +87,8 @@ apps/
 - Takten för klockorna kommer från en worker, eftersom webbläsaren bromsar timers i dolda flikar. Ljudet måste låsas upp i ett klick (`prepareSound`).
 - Ljudval ligger i localStorage `lektionstavla.settings.v1`, inte i tavlan, så att de inte följer med vid export.
 - Brödtext- och QR-widgetarna laddas först när de behövs, eftersom Tiptap och QR-kodaren är störst i bygget. Importera dem inte statiskt.
+- Typsnitten kommer från `@fontsource`-paket och serveras av tavlan och landningssidan själva. Hämta inte typsnitt från Google.
 - `src/service-worker.ts` sparar en kopia av appen, så att tavlan öppnas utan nät. Kopian används bara när servern inte svarar inom fem sekunder eller svarar med fel. Kopian innehåller filerna i SvelteKits `build` och `static`; en worker i en egen fil hamnar inte där och måste vara `?worker&inline`.
-- Typsnitten kommer från `@fontsource`-paket och serveras av appen. Hämta inte typsnitt från Google.
 - `/matte` och `/matte/[...rest]` gör permanenta omdirigeringar till matematik.nu och behåller query-parametrar. Matematikmaterialet ligger i ett annat projekt.
 - Deploy-kommandon körs från `apps/board`. `vp run deploy` kör bara Wrangler och kräver ett föregående `vp build`.
 - En sammanslagning till `main` driftsätter båda tavlorna och landningssidan automatiskt via Cloudflare. Cloudflares byggen för tavlan (Workers Builds) har hittills blivit röda på andra grenar än `main`; det säger inget om koden.
