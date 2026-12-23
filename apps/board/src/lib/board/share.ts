@@ -81,10 +81,11 @@ export async function createShareLink(
   const omitted = new Set(widgets.map(removeSensitive).filter((content) => content !== null));
 
   const json = JSON.stringify({ version: 1, board: document.board, widgets });
-  const packed = await pipe(
-    new TextEncoder().encode(json),
-    new CompressionStream("deflate-raw") as GenericTransformStream,
-  );
+  const bytes = new TextEncoder().encode(json);
+  // Repetitive text gives a short link that nobody could open.
+  if (bytes.length > MAX_UNPACKED_BYTES) throw new LinkTooLongError();
+
+  const packed = await pipe(bytes, new CompressionStream("deflate-raw") as GenericTransformStream);
   const url = `${origin}/${HASH_PREFIX}${toBase64Url(packed)}`;
   if (url.length > MAX_LINK_LENGTH) throw new LinkTooLongError();
 
