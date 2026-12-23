@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import {
 		Board,
 		BoardLibrary,
+		createShareLink,
 		defaultPreferences,
 		enabledWidgetTypes,
 		getMissingWidgetTypes,
 		isPortableBoardDocumentV1,
+		isShareHash,
 		loadBoard,
 		loadPreferences,
+		readShareHash,
 		saveBoard,
 		savePreferences,
 		widgetDefinitions,
@@ -144,6 +148,28 @@
 		URL.revokeObjectURL(url);
 	}
 
+	/** Opens the board in the address, if someone followed a shared link. */
+	async function openSharedBoard() {
+		const { hash } = window.location;
+		if (!isShareHash(hash)) return;
+
+		const document = await readShareHash(hash);
+		// Otherwise a reload would open the shared board again, over later changes.
+		replaceState('/', {});
+
+		if (!document) {
+			window.alert('Länken är trasig. Be om en ny, eller om tavlan som fil.');
+			return;
+		}
+		if (
+			!board.defaultLayout &&
+			!window.confirm('Öppna den delade tavlan i stället för din? Du kan ångra efteråt.')
+		) {
+			return;
+		}
+		openBoard(document);
+	}
+
 	function resetBoard() {
 		if (!window.confirm('Rensa tavlan och börja om från startlayouten? Du kan ångra efteråt.')) {
 			return;
@@ -251,6 +277,9 @@
 		}
 	}
 
+	// Runs after `onMount`, so the board from the last visit can be undone back to.
+	afterNavigate(() => void openSharedBoard());
+
 	onMount(() => {
 		preferences = loadPreferences();
 		measureBoard();
@@ -285,6 +314,7 @@
 -->
 <svelte:window
 	onpagehide={save}
+	onhashchange={openSharedBoard}
 	onkeydowncapture={handleKeyDown}
 	onpointerdowncapture={() => {
 		if (board.clockRunning) prepareSound();
@@ -338,6 +368,7 @@
 				open={openMenu === 'boards'}
 				{library}
 				onOpenItem={openFromLibrary}
+				onShare={() => createShareLink(board.toPortable(), window.location.origin)}
 				onExport={exportBoard}
 				onImport={importBoard}
 			/>

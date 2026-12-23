@@ -19,5 +19,12 @@ export {
 } from "./preferences";
 export { enabledWidgetTypes } from "./restore";
 export { getCurrentScheduleIndex } from "./schedule";
+export {
+  createShareLink,
+  isShareHash,
+  LinkTooLongError,
+  readShareHash,
+  type SharedBoard,
+} from "./share";
 export { formatTimer, getWidgetRemainingSeconds } from "./time";
 export * from "./types";

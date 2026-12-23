@@ -1,17 +1,24 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { fly } from 'svelte/transition';
-	import type { BoardLibrary, BoardLibraryItemKind, BoardLibraryItemV1 } from '$lib/board';
+	import {
+		LinkTooLongError,
+		type BoardLibrary,
+		type BoardLibraryItemKind,
+		type BoardLibraryItemV1,
+		type SharedBoard
+	} from '$lib/board';
 
 	type Props = {
 		open: boolean;
 		library: BoardLibrary;
 		onOpenItem: (id: string) => void;
+		onShare: () => Promise<SharedBoard>;
 		onExport: () => void;
 		onImport: (file: File) => void;
 	};
 
-	let { open, library, onOpenItem, onExport, onImport }: Props = $props();
+	let { open, library, onOpenItem, onShare, onExport, onImport }: Props = $props();
 
 	let importInput = $state<HTMLInputElement | null>(null);
 	let renameInput = $state<HTMLInputElement | null>(null);
@@ -105,6 +112,31 @@
 			`”${item.name}” är borttagen.`,
 			'Det gick inte att ta bort tavlan.'
 		);
+	}
+
+	async function copyLink() {
+		let shared: SharedBoard;
+		try {
+			shared = await onShare();
+		} catch (error) {
+			console.warn('Failed to create link', error);
+			const text =
+				error instanceof LinkTooLongError
+					? 'Tavlan är för stor för en länk. Exportera den till en fil i stället.'
+					: 'Det gick inte att skapa en länk. Exportera tavlan till en fil i stället.';
+			message = { text, failed: true };
+			return;
+		}
+
+		const { url, omitted } = shared;
+		const note = omitted.length > 0 ? ` Följer inte med: ${omitted.join(', ')}.` : '';
+		try {
+			await navigator.clipboard.writeText(url);
+			message = { text: `Länken är kopierad.${note}`, failed: false };
+		} catch {
+			// The browser refuses, for example when the school has blocked it.
+			window.prompt(`Kopiera länken.${note}`, url);
+		}
 	}
 
 	function handleImport(event: Event & { currentTarget: HTMLInputElement }) {
@@ -214,6 +246,10 @@
 		{/each}
 
 		<div class="file">
+			<button class="link" type="button" onclick={copyLink}>Kopiera länk till tavlan</button>
+			<p class="note">
+				Den som har länken får en egen kopia. Namnlistor, bilder och Trelson-koder följer aldrig med.
+			</p>
 			<button type="button" onclick={onExport}>Exportera till fil</button>
 			<button type="button" onclick={() => importInput?.click()}>Importera från fil</button>
 			<p class="note">
@@ -304,9 +340,13 @@
 		gap: 0.4rem;
 	}
 
+	.file .link,
 	.file .note {
 		grid-column: 1 / -1;
-		margin: 0.2rem 0 0;
+	}
+
+	.file .note {
+		margin: 0.2rem 0 0.4rem;
 	}
 
 	ul {
