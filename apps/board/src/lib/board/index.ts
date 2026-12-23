@@ -35,6 +35,24 @@ export {
 } from "./time";
 
 export {
+  extendCountdown,
+  isCountdown,
+  isCountdownRunning,
+  resetCountdown,
+  runCountdownUntil,
+  setCountdown,
+  toggleCountdown,
+  type CountdownWidget,
+} from "./countdown";
+
+export {
+  defaultPreferences,
+  loadPreferences,
+  savePreferences,
+  type Preferences,
+} from "./preferences";
+
+export {
   clamp,
   getTrelsonSectionCount,
   projectWidget,

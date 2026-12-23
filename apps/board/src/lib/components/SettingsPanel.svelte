@@ -14,6 +14,12 @@
         theme: Theme;
         showGrid: boolean;
         snapToGrid: boolean;
+        soundEnabled: boolean;
+        /** 0–1 */
+        soundVolume: number;
+        onToggleSound: () => void;
+        onSoundVolumeChange: (volume: number) => void;
+        onTestSound: () => void;
         libraryItems: LibraryItem[];
         onExportBoard: () => void;
         onImportBoard: (file: File) => void;
@@ -32,6 +38,11 @@
         theme,
         showGrid,
         snapToGrid,
+        soundEnabled,
+        soundVolume,
+        onToggleSound,
+        onSoundVolumeChange,
+        onTestSound,
         libraryItems,
         onExportBoard,
         onImportBoard,
@@ -83,6 +94,47 @@
                         <span class="toggle-thumb"></span>
                     </span>
                 </button>
+            </div>
+        </div>
+
+        <div class="section">
+            <p class="section-label">Ljud</p>
+            <div class="toggle-row-group">
+                <button
+                    class="toggle-row"
+                    type="button"
+                    role="switch"
+                    aria-checked={soundEnabled}
+                    onclick={onToggleSound}
+                >
+                    <span class="toggle-label">Ljud när en timer är slut</span>
+                    <span class="toggle-pill" class:active={soundEnabled}>
+                        <span class="toggle-thumb"></span>
+                    </span>
+                </button>
+
+                {#if soundEnabled}
+                    <div class="volume-row">
+                        <label class="volume-label">
+                            <span class="toggle-label">Volym</span>
+                            <input
+                                class="volume-slider"
+                                type="range"
+                                min="0.1"
+                                max="1"
+                                step="0.1"
+                                value={soundVolume}
+                                oninput={(event) =>
+                                    onSoundVolumeChange(
+                                        event.currentTarget.valueAsNumber,
+                                    )}
+                            />
+                        </label>
+                        <button class="volume-test" type="button" onclick={onTestSound}>
+                            Prova
+                        </button>
+                    </div>
+                {/if}
             </div>
         </div>
 
@@ -374,6 +426,44 @@
 
     .toggle-pill.active .toggle-thumb {
         transform: translateX(calc(var(--pill-width) - var(--thumb-size) - var(--pill-padding) * 2));
+    }
+
+    .volume-row,
+    .volume-label {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+    }
+
+    .volume-row {
+        padding: 0 0.7rem;
+        font-size: 0.88rem;
+        font-weight: 600;
+    }
+
+    .volume-label,
+    .volume-slider {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .volume-slider {
+        accent-color: var(--brand-primary-500);
+    }
+
+    .volume-test {
+        padding: 0.4rem 0.7rem;
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        background: var(--surface-soft);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.82rem;
+        cursor: pointer;
+    }
+
+    .volume-test:hover {
+        background: color-mix(in srgb, var(--brand-primary-500) 6%, var(--surface-soft));
     }
 
     .action-grid {
