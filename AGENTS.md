@@ -34,7 +34,12 @@ vp build
 vp run check        # package.json: svelte-kit sync och svelte-check
 vp check            # Vite+: format, lint och typkontroll
 vp test run         # tester utan bevakningsläge
+vp build && vp run test:e2e   # webbläsartester mot bygget (Chromium: `playwright install chromium`)
 ```
+
+GitHub kör samma kontroller på varje PR och på `main` (`.github/workflows/kontroller.yml`), webbläsartesterna i båda temana.
+Webbläsartesterna heter `*.e2e.ts` och ligger i `apps/board/e2e`, så att `vp test` inte tar med dem.
+Före varje commit kör `apps/board/.vite-hooks/pre-commit` `vp staged`, som formaterar och kontrollerar ändrade filer i `apps/board`.
 
 ## Stack
 
@@ -83,6 +88,7 @@ apps/
 - Typsnitten kommer från `@fontsource`-paket och serveras av appen. Hämta inte typsnitt från Google.
 - `/matte` och `/matte/[...rest]` gör permanenta omdirigeringar till matematik.nu och behåller query-parametrar. Matematikmaterialet ligger i ett annat projekt.
 - Deploy-kommandon körs från `apps/board`. `vp run deploy` kör bara Wrangler och kräver ett föregående `vp build`.
+- En sammanslagning till `main` driftsätter båda tavlorna och landningssidan automatiskt via Cloudflare. Cloudflares byggen för tavlan (Workers Builds) har hittills blivit röda på andra grenar än `main`; det säger inget om koden.
 - `vp run deploy:partille` bygger med `THEME=partille-gymnasium` och deployar med `wrangler.partille.jsonc`. Båda varianterna använder samma byggkatalog `.svelte-kit/cloudflare`; bygg rätt tema inför varje deploy.
 - Landing saknar deploy-, check- och testskript i `package.json`; dess README är Astro-startmallens dokumentation.
 
