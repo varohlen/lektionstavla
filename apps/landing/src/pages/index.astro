@@ -9,6 +9,108 @@ import sit3 from "../assets/avatar/sit03.png";
 import pgLight from "../assets/schools/pg-light.svg";
 import pgDark from "../assets/schools/pg-dark.svg";
 
+// `icon` är innehållet i en SVG på 24 × 24.
+const features = [
+	{
+		title: "Widgetbaserad",
+		text: "Dra, ändra storlek och placera widgets fritt. Klockor, timers, text, bilder, QR-koder och mer.",
+		icon: `<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>`,
+	},
+	{
+		title: "För hela lektionen",
+		text: "Slumpa elev, dela in i grupper, visa lektionsplanen och håll koll på ljudnivån.",
+		icon: `<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 010 6.4M18.5 14.6c1.9.9 3 2.8 3 5.4"/>`,
+	},
+	{
+		title: "Timers som hörs",
+		text: "Få en signal när tiden är slut, eller räkna ner till ett klockslag. Skärmen hålls vaken så länge en timer går.",
+		icon: `<path d="M6 9a6 6 0 0112 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2.2 2.2 0 004 0"/>`,
+	},
+	{
+		title: "Spara tavlor",
+		text: "Spara tavlor och mallar i webbläsaren. Byt snabbt mellan olika upplägg för olika lektioner.",
+		icon: `<path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>`,
+	},
+	{
+		title: "Dela med en länk",
+		text: "Skicka en tavla till en kollega. Namnlistor och bilder följer inte med.",
+		icon: `<path d="M10 14a4.5 4.5 0 006.4 0l3.2-3.2a4.5 4.5 0 00-6.4-6.4L12 5.6M14 10a4.5 4.5 0 00-6.4 0l-3.2 3.2a4.5 4.5 0 006.4 6.4l1.2-1.2"/>`,
+	},
+	{
+		title: "Fungerar offline",
+		text: "Har du öppnat tavlan en gång går den att öppna igen även utan nät.",
+		icon: `<path d="M2 2l20 20M8.5 16.4a5 5 0 017 0M5 12.9a10 10 0 015.2-2.8M19 12.9a10 10 0 00-2-1.5M2 8.8a15 15 0 014.2-2.6M22 8.8A15 15 0 0010.7 5M12 20h.01"/>`,
+	},
+	{
+		title: "Inget konto behövs",
+		text: "Öppna och börja. Namnlistor, bilder och ljud från klassrummet skickas aldrig till någon server.",
+		icon: `<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>`,
+	},
+	{
+		title: "Ångra och genvägar",
+		text: "Ångra, gör om, duplicera och visa i helskärm direkt från tangentbordet.",
+		icon: `<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 10h2M10 10h2M14 10h2M18 10h2M8 14h8"/>`,
+	},
+	{
+		title: "Gratis, öppet och på svenska",
+		text: "Byggt för svenska skolor från början. Källkoden är öppen och fri att anpassa.",
+		icon: `<path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>`,
+	},
+];
+
+// Samma widgets och ikoner som i apps/board/src/lib/board/definitions.ts.
+const widgetGroups = [
+	{
+		title: "Tid",
+		dot: "bg-indigo-500 dark:bg-indigo-400",
+		text: "text-indigo-500 dark:text-indigo-400",
+		iconBackground: "bg-indigo-500/10",
+		widgets: [
+			{ name: "Digital klocka", icon: `<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M9 10v4M12 10v4M15 10v4"/><circle cx="10.5" cy="12" r="0.5" fill="currentColor"/>` },
+			{ name: "Analog klocka", icon: `<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>` },
+			{ name: "LCD-klocka", icon: `<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M7 10h2v1.5H7zM7 12.5h2V14H7zM11 10h2v1.5h-2zM11 12.5h2V14h-2zM15 10h2v4"/>` },
+			{ name: "Datum", icon: `<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/>` },
+		],
+	},
+	{
+		title: "Timers",
+		dot: "bg-amber-600 dark:bg-amber-400",
+		text: "text-amber-600 dark:text-amber-400",
+		iconBackground: "bg-amber-500/10",
+		widgets: [
+			{ name: "Digital timer", icon: `<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/>` },
+			{ name: "Analog timer", icon: `<circle cx="12" cy="12" r="9"/><path d="M12 12V7"/><path d="M12 3a9 9 0 0 1 6.36 2.64" stroke-dasharray="2 2"/>` },
+			{ name: "Stoppur", icon: `<circle cx="12" cy="13" r="8"/><path d="M12 9v4M10 2h4M19.4 7l1.4-1.4"/>` },
+		],
+	},
+	{
+		title: "Klass",
+		dot: "bg-emerald-700 dark:bg-emerald-400",
+		text: "text-emerald-700 dark:text-emerald-400",
+		iconBackground: "bg-emerald-600/10",
+		widgets: [
+			{ name: "Lektionsplan", icon: `<path d="M4 6h3M4 12h3M4 18h3M11 6h9M11 12h9M11 18h9"/>` },
+			{ name: "Slumpa elev", icon: `<circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/>` },
+			{ name: "Grupper", icon: `<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2.5 19c0-3 2.4-5 5.5-5s5.5 2 5.5 5M16 14.2c3 0 5.5 1.7 5.5 4.3"/>` },
+			{ name: "Trafikljus", icon: `<rect x="7" y="2.5" width="10" height="19" rx="4"/><circle cx="12" cy="7" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="17" r="1.8"/>` },
+			{ name: "Ljudmätare", icon: `<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>` },
+		],
+	},
+	{
+		title: "Innehåll",
+		dot: "bg-indigo-700 dark:bg-indigo-300",
+		text: "text-indigo-700 dark:text-indigo-300",
+		iconBackground: "bg-indigo-700/10",
+		widgets: [
+			{ name: "Rubrik", icon: `<path d="M6 4h12M12 4v16M8 20h8"/>` },
+			{ name: "Brödtext", icon: `<path d="M4 6h16M4 10h16M4 14h10M4 18h12"/>` },
+			{ name: "Bild", icon: `<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L5 20"/>` },
+			{ name: "QR-kod", icon: `<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="4" height="4" rx="0.5"/><path d="M21 14h-3v3M21 21h-3v-1M18 21h-1"/>` },
+			{ name: "Skollogotyp", icon: `<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 12h8M12 9v6"/>` },
+			{ name: "Trelson", icon: `<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/>` },
+		],
+	},
+];
 ---
 
 <Base title="Lektionstavla">
@@ -38,7 +140,7 @@ import pgDark from "../assets/schools/pg-dark.svg";
 					Widgetbaserad lektionstavla för svenska skolor
 				</h1>
 				<p class="mt-6 text-lg md:text-xl text-indigo-900/70 dark:text-indigo-200/60 max-w-md leading-relaxed">
-					Visa klocka, timer och information på klassrumsskärmen. Dra, ändra storlek och komponera fritt med widgets.
+					Visa klocka, timer och lektionsplan på klassrumsskärmen. Slumpa elever, dela in grupper och komponera fritt med widgets.
 				</p>
 				<div class="mt-10 flex flex-wrap gap-4">
 					<a href="https://app.lektionstavla.se" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm tracking-wide transition-colors shadow-[0_2px_16px_rgba(79,70,229,0.25)]">
@@ -73,48 +175,15 @@ import pgDark from "../assets/schools/pg-dark.svg";
 		<!-- Features -->
 		<section class="relative z-10 max-w-6xl mx-auto px-8 md:px-16 py-24 md:py-32">
 			<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-14">
-				<div>
-					<div class="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center mb-4">
-						<svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+				{features.map((feature) => (
+					<div>
+						<div class="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center mb-4">
+							<svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={feature.icon} />
+						</div>
+						<h3 class="font-display text-lg font-500 text-indigo-900 dark:text-indigo-100">{feature.title}</h3>
+						<p class="mt-2 text-sm text-indigo-900/60 dark:text-indigo-200/50 leading-relaxed">{feature.text}</p>
 					</div>
-					<h3 class="font-display text-lg font-500 text-indigo-900 dark:text-indigo-100">Widgetbaserad</h3>
-					<p class="mt-2 text-sm text-indigo-900/60 dark:text-indigo-200/50 leading-relaxed">Dra, ändra storlek och placera widgets fritt. Klockor, timers, text, QR-koder och mer.</p>
-				</div>
-				<div>
-					<div class="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center mb-4">
-						<svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-					</div>
-					<h3 class="font-display text-lg font-500 text-indigo-900 dark:text-indigo-100">Fungerar offline</h3>
-					<p class="mt-2 text-sm text-indigo-900/60 dark:text-indigo-200/50 leading-relaxed">Inga konton, ingen inloggning. Allt körs direkt i webbläsaren.</p>
-				</div>
-				<div>
-					<div class="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center mb-4">
-						<svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
-					</div>
-					<h3 class="font-display text-lg font-500 text-indigo-900 dark:text-indigo-100">Gratis och öppen källkod</h3>
-					<p class="mt-2 text-sm text-indigo-900/60 dark:text-indigo-200/50 leading-relaxed">Helt gratis att använda. Källkoden är öppen och fri att anpassa.</p>
-				</div>
-				<div>
-					<div class="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center mb-4">
-						<svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M3 21h18M9 8h6M9 12h6M9 16h6M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16"/></svg>
-					</div>
-					<h3 class="font-display text-lg font-500 text-indigo-900 dark:text-indigo-100">På svenska</h3>
-					<p class="mt-2 text-sm text-indigo-900/60 dark:text-indigo-200/50 leading-relaxed">Byggt för svenska skolor från början. Hela gränssnittet på svenska.</p>
-				</div>
-				<div>
-					<div class="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center mb-4">
-						<svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
-					</div>
-					<h3 class="font-display text-lg font-500 text-indigo-900 dark:text-indigo-100">Spara tavlor</h3>
-					<p class="mt-2 text-sm text-indigo-900/60 dark:text-indigo-200/50 leading-relaxed">Spara och ladda tavlor lokalt. Byt snabbt mellan olika upplägg för olika lektioner.</p>
-				</div>
-				<div>
-					<div class="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center mb-4">
-						<svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 10h2M10 10h2M14 10h2M18 10h2M8 14h8"/></svg>
-					</div>
-					<h3 class="font-display text-lg font-500 text-indigo-900 dark:text-indigo-100">Tangentbordsgenvägar</h3>
-					<p class="mt-2 text-sm text-indigo-900/60 dark:text-indigo-200/50 leading-relaxed">Snabb åtkomst till alla funktioner direkt från tangentbordet.</p>
-				</div>
+				))}
 			</div>
 		</section>
 
@@ -128,113 +197,30 @@ import pgDark from "../assets/schools/pg-dark.svg";
 			<h2 class="font-display text-2xl md:text-3xl font-500 text-indigo-900 dark:text-indigo-100">Widgets</h2>
 			<p class="mt-3 text-indigo-900/60 dark:text-indigo-200/50 max-w-lg">Placera fritt på skärmen. Ändra storlek efter behov.</p>
 
-			<div class="mt-12 grid md:grid-cols-3 gap-8">
-				<!-- Tid -->
-				<div>
-					<p class="flex items-center gap-1.5 mb-3 text-xs font-bold uppercase tracking-widest text-indigo-500 dark:text-indigo-400">
-						<span class="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400"></span>
-						Tid
-					</p>
-					<div class="grid gap-2">
-						<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
-							<span class="flex items-center justify-center w-7 h-7 rounded-md bg-indigo-500/10 text-indigo-500 dark:text-indigo-400">
-								<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M9 10v4M12 10v4M15 10v4"/><circle cx="10.5" cy="12" r="0.5" fill="currentColor"/></svg>
-							</span>
-							<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">Digitalklocka</span>
-						</div>
-						<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
-							<span class="flex items-center justify-center w-7 h-7 rounded-md bg-indigo-500/10 text-indigo-500 dark:text-indigo-400">
-								<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-							</span>
-							<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">Analog klocka</span>
-						</div>
-						<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
-							<span class="flex items-center justify-center w-7 h-7 rounded-md bg-indigo-500/10 text-indigo-500 dark:text-indigo-400">
-								<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M7 10h2v1.5H7zM7 12.5h2V14H7zM11 10h2v1.5h-2zM11 12.5h2V14h-2zM15 10h2v4"/></svg>
-							</span>
-							<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">LCD-klocka</span>
-						</div>
-						<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
-							<span class="flex items-center justify-center w-7 h-7 rounded-md bg-indigo-500/10 text-indigo-500 dark:text-indigo-400">
-								<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
-							</span>
-							<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">Datum</span>
+			<div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+				{widgetGroups.map((group) => (
+					<div>
+						<p class:list={["flex items-center gap-1.5 mb-3 text-xs font-bold uppercase tracking-widest", group.text]}>
+							<span class:list={["w-1.5 h-1.5 rounded-full", group.dot]}></span>
+							{group.title}
+						</p>
+						<div class="grid gap-2">
+							{group.widgets.map((widget) => (
+								<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
+									<span class:list={["flex items-center justify-center w-7 h-7 rounded-md", group.iconBackground, group.text]}>
+										<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={widget.icon} />
+									</span>
+									<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">{widget.name}</span>
+								</div>
+							))}
 						</div>
 					</div>
-				</div>
-
-				<!-- Timers -->
-				<div>
-					<p class="flex items-center gap-1.5 mb-3 text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-						<span class="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-amber-400"></span>
-						Timers
-					</p>
-					<div class="grid gap-2">
-						<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
-							<span class="flex items-center justify-center w-7 h-7 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
-								<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>
-							</span>
-							<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">Digital timer</span>
-						</div>
-						<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
-							<span class="flex items-center justify-center w-7 h-7 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
-								<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 12V7"/><path d="M12 3a9 9 0 0 1 6.36 2.64" stroke-dasharray="2 2"/></svg>
-							</span>
-							<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">Analog timer</span>
-						</div>
-						<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
-							<span class="flex items-center justify-center w-7 h-7 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
-								<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4M10 2h4M19.4 7l1.4-1.4"/></svg>
-							</span>
-							<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">Stoppur</span>
-						</div>
-					</div>
-				</div>
-
-				<!-- Innehåll -->
-				<div>
-					<p class="flex items-center gap-1.5 mb-3 text-xs font-bold uppercase tracking-widest text-indigo-700 dark:text-indigo-300">
-						<span class="w-1.5 h-1.5 rounded-full bg-indigo-700 dark:bg-indigo-300"></span>
-						Innehåll
-					</p>
-					<div class="grid gap-2">
-						<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
-							<span class="flex items-center justify-center w-7 h-7 rounded-md bg-indigo-700/10 text-indigo-700 dark:text-indigo-300">
-								<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12M12 4v16M8 20h8"/></svg>
-							</span>
-							<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">Rubrik</span>
-						</div>
-						<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
-							<span class="flex items-center justify-center w-7 h-7 rounded-md bg-indigo-700/10 text-indigo-700 dark:text-indigo-300">
-								<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h16M4 14h10M4 18h12"/></svg>
-							</span>
-							<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">Brödtext</span>
-						</div>
-						<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
-							<span class="flex items-center justify-center w-7 h-7 rounded-md bg-indigo-700/10 text-indigo-700 dark:text-indigo-300">
-								<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="4" height="4" rx="0.5"/><path d="M21 14h-3v3M21 21h-3v-1M18 21h-1"/></svg>
-							</span>
-							<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">QR-kod</span>
-						</div>
-						<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
-							<span class="flex items-center justify-center w-7 h-7 rounded-md bg-indigo-700/10 text-indigo-700 dark:text-indigo-300">
-								<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 12h8M12 9v6"/></svg>
-							</span>
-							<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">Skollogotyp</span>
-						</div>
-						<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/80 dark:bg-indigo-950/40 border border-indigo-900/6 dark:border-indigo-300/8">
-							<span class="flex items-center justify-center w-7 h-7 rounded-md bg-indigo-700/10 text-indigo-700 dark:text-indigo-300">
-								<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg>
-							</span>
-							<span class="text-sm font-semibold text-indigo-900 dark:text-indigo-100">Trelson</span>
-						</div>
-					</div>
-				</div>
+				))}
 			</div>
 
 			<div class="mt-10">
 				<a href="https://app.lektionstavla.se" class="inline-flex items-center gap-2 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors">
-					Se alla widgets i appen &rarr;
+					Prova dem i appen &rarr;
 				</a>
 			</div>
 		</section>
