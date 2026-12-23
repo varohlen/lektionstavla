@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ResizeCorner } from '$lib/board';
 	import { onMount, onDestroy } from 'svelte';
 	import { Editor, type JSONContent } from '@tiptap/core';
 	import { FontFamily } from '@tiptap/extension-text-style/font-family';
@@ -24,6 +25,7 @@
 		z: number;
 		selected: boolean;
 		resizing: boolean;
+		textScale: number;
 		isDark: boolean;
 		value: string;
 		font: BodyTextFontVariant;
@@ -35,7 +37,7 @@
 		colorLabels: Record<TextWidgetColorVariant, string>;
 		onSelect: () => void;
 		onMoveStart: (event: PointerEvent) => void;
-		onResizeStart: (event: PointerEvent) => void;
+		onResizeStart: (event: PointerEvent, corner: ResizeCorner) => void;
 		onBringForward: () => void;
 		onSendBackward: () => void;
 		onDelete?: () => void;
@@ -52,6 +54,7 @@
 		z,
 		selected,
 		resizing,
+		textScale,
 		isDark,
 		value,
 		font,
@@ -745,6 +748,7 @@
 		<div class="body-text-wrap">
 			<div
 				bind:this={editorElement}
+				style:zoom={textScale}
 			>
 			</div>
 		</div>

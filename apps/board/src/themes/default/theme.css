@@ -3,8 +3,10 @@
  * Copy this file as a starting point for your own school's theme.
  */
 
-@import url("https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;500;700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap");
+/* Served from the app itself, so no visitor data reaches a font provider. */
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/league-spartan/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
 
 :root {
   /* Brand palette - neutral grayscale + accent */
@@ -33,9 +35,10 @@
   --brand-success-300: #c5d6a3;
 
   /* Typography */
-  --font-body: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: "League Spartan", "Inter", "Segoe UI", -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", "Cascadia Code", "Fira Code", monospace;
+  --font-body: "Inter Variable", "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display:
+    "League Spartan Variable", "Inter Variable", "Segoe UI", -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "SFMono-Regular", "Cascadia Code", "Fira Code", monospace;
 }
 
 body {

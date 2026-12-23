@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ResizeCorner } from '$lib/board';
 	import IntrinsicTextWidgetBase from './IntrinsicTextWidgetBase.svelte';
 	import {
 		TEXT_WIDGET_BACKGROUND_VARIANTS,
@@ -26,7 +27,7 @@
 		colorLabels: Record<TextWidgetColorVariant, string>;
 		onSelect: () => void;
 		onMoveStart: (event: PointerEvent) => void;
-		onResizeStart: (event: PointerEvent) => void;
+		onResizeStart: (event: PointerEvent, corner: ResizeCorner) => void;
 		onBringForward: () => void;
 		onSendBackward: () => void;
 		onDelete?: () => void;

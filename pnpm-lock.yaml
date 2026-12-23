@@ -19,6 +19,18 @@ importers:
 
   apps/board:
     dependencies:
+      '@fontsource-variable/inter':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource-variable/jetbrains-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/league-spartan':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/knewave':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@tiptap/core':
         specifier: ^3.22.0
         version: 3.22.5(@tiptap/pm@3.22.5)
@@ -49,9 +61,6 @@ importers:
       '@types/qrcode':
         specifier: ^1.5.6
         version: 1.5.6
-      lucide-svelte:
-        specifier: ^0.577.0
-        version: 0.577.0(svelte@5.55.5)
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
@@ -59,9 +68,6 @@ importers:
         specifier: ^0.9.0
         version: 0.9.0(svelte@5.55.5)
     devDependencies:
-      '@sveltejs/adapter-auto':
-        specifier: ^7.0.0
-        version: 7.0.1(@sveltejs/kit@2.59.1(@sveltejs/vite-plugin-svelte@6.2.4(@voidzero-dev/vite-plus-core@0.1.12(@types/node@26.1.2)(esbuild@0.27.7)(jiti@2.6.1)(typescript@5.9.3))(svelte@5.55.5))(@voidzero-dev/vite-plus-core@0.1.12(@types/node@26.1.2)(esbuild@0.27.7)(jiti@2.6.1)(typescript@5.9.3))(svelte@5.55.5)(typescript@5.9.3))
       '@sveltejs/adapter-cloudflare':
         specifier: ^7.2.8
         version: 7.2.8(@sveltejs/kit@2.59.1(@sveltejs/vite-plugin-svelte@6.2.4(@voidzero-dev/vite-plus-core@0.1.12(@types/node@26.1.2)(esbuild@0.27.7)(jiti@2.6.1)(typescript@5.9.3))(svelte@5.55.5))(@voidzero-dev/vite-plus-core@0.1.12(@types/node@26.1.2)(esbuild@0.27.7)(jiti@2.6.1)(typescript@5.9.3))(svelte@5.55.5)(typescript@5.9.3))(wrangler@4.88.0(@cloudflare/workers-types@4.20260505.1))
@@ -543,6 +549,18 @@ packages:
 
   '@floating-ui/utils@0.2.11':
     resolution: {integrity: sha512-RiB/yIh78pcIxl6lLMG0CgBXAZ2Y0eVHqMPYugu+9U0AeT6YBeiJpf7lbdJNIugFP5SIjwNRgo4DhR1Qxi26Gg==}
+
+  '@fontsource-variable/inter@5.3.2':
+    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
+
+  '@fontsource-variable/league-spartan@5.3.1':
+    resolution: {integrity: sha512-hwZHObni3c0bUH/pVgVT2CWgW8GArabCCEUfXQcsRt0RffNXjr5Q5D+nrMiTLZ8du+uCfsMQvW0cGo/DlRi7Pg==}
+
+  '@fontsource/knewave@5.3.1':
+    resolution: {integrity: sha512-4zi8Ld1g+ik03A4XyViyjX73BCad2qkOrkUJAxrSgp4YRQ/W2qkaYZXbZ1178J3VcG14uDaS7GIwv7nFZW2aFQ==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -1204,11 +1222,6 @@ packages:
     resolution: {integrity: sha512-lVJX6qEgs/4DOcRTpo56tmKzVPtoWAaVbL4hfO7t7NVwl9AAXzQR6cihesW1BmNMPl+bK6dreu2sOKBP2Q9CIA==}
     peerDependencies:
       acorn: ^8.9.0
-
-  '@sveltejs/adapter-auto@7.0.1':
-    resolution: {integrity: sha512-dvuPm1E7M9NI/+canIQ6KKQDU2AkEefEZ2Dp7cY6uKoPq9Z/PhOXABe526UdW2mN986gjVkuSLkOYIBnS/M2LQ==}
-    peerDependencies:
-      '@sveltejs/kit': ^2.0.0
 
   '@sveltejs/adapter-cloudflare@7.2.8':
     resolution: {integrity: sha512-bIdhY/Fi4AQmqiBdQVKnafH1h9Gw+xbCvHyUu4EouC8rJOU02zwhi14k/FDhQ0mJF1iblIu3m8UNQ8GpGIvIOQ==}
@@ -2164,11 +2177,6 @@ packages:
   lru-cache@11.3.6:
     resolution: {integrity: sha512-Gf/KoL3C/MlI7Bt0PGI9I+TeTC/I6r/csU58N4BSNc4lppLBeKsOdFYkK+dX0ABDUMJNfCHTyPpzwwO21Awd3A==}
     engines: {node: 20 || >=22}
-
-  lucide-svelte@0.577.0:
-    resolution: {integrity: sha512-0i88o57KsaHWnc80J57fY99CWzlZsSdtH5kKjLUJa7z8dum/9/AbINNLzJ7NiRFUdOgMnfAmJt8jFbW2zeC5qQ==}
-    peerDependencies:
-      svelte: ^3 || ^4 || ^5.0.0-next.42
 
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
@@ -3319,6 +3327,14 @@ snapshots:
 
   '@floating-ui/utils@0.2.11': {}
 
+  '@fontsource-variable/inter@5.3.2': {}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1': {}
+
+  '@fontsource-variable/league-spartan@5.3.1': {}
+
+  '@fontsource/knewave@5.3.1': {}
+
   '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.34.5':
@@ -3723,10 +3739,6 @@ snapshots:
   '@sveltejs/acorn-typescript@1.0.9(acorn@8.16.0)':
     dependencies:
       acorn: 8.16.0
-
-  '@sveltejs/adapter-auto@7.0.1(@sveltejs/kit@2.59.1(@sveltejs/vite-plugin-svelte@6.2.4(@voidzero-dev/vite-plus-core@0.1.12(@types/node@26.1.2)(esbuild@0.27.7)(jiti@2.6.1)(typescript@5.9.3))(svelte@5.55.5))(@voidzero-dev/vite-plus-core@0.1.12(@types/node@26.1.2)(esbuild@0.27.7)(jiti@2.6.1)(typescript@5.9.3))(svelte@5.55.5)(typescript@5.9.3))':
-    dependencies:
-      '@sveltejs/kit': 2.59.1(@sveltejs/vite-plugin-svelte@6.2.4(@voidzero-dev/vite-plus-core@0.1.12(@types/node@26.1.2)(esbuild@0.27.7)(jiti@2.6.1)(typescript@5.9.3))(svelte@5.55.5))(@voidzero-dev/vite-plus-core@0.1.12(@types/node@26.1.2)(esbuild@0.27.7)(jiti@2.6.1)(typescript@5.9.3))(svelte@5.55.5)(typescript@5.9.3)
 
   '@sveltejs/adapter-cloudflare@7.2.8(@sveltejs/kit@2.59.1(@sveltejs/vite-plugin-svelte@6.2.4(@voidzero-dev/vite-plus-core@0.1.12(@types/node@26.1.2)(esbuild@0.27.7)(jiti@2.6.1)(typescript@5.9.3))(svelte@5.55.5))(@voidzero-dev/vite-plus-core@0.1.12(@types/node@26.1.2)(esbuild@0.27.7)(jiti@2.6.1)(typescript@5.9.3))(svelte@5.55.5)(typescript@5.9.3))(wrangler@4.88.0(@cloudflare/workers-types@4.20260505.1))':
     dependencies:
@@ -4717,10 +4729,6 @@ snapshots:
   longest-streak@3.1.0: {}
 
   lru-cache@11.3.6: {}
-
-  lucide-svelte@0.577.0(svelte@5.55.5):
-    dependencies:
-      svelte: 5.55.5
 
   magic-string@0.30.21:
     dependencies:
