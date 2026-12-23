@@ -10,6 +10,7 @@ export { getMissingWidgetTypes, isPortableBoardDocumentV1 } from "./document";
 export type { ResizeCorner } from "./geometry";
 export { BoardLibrary } from "./library.svelte";
 export { parseNames } from "./names";
+export { getNoiseLevel, isTooLoud, smoothNoiseLevel } from "./noise";
 export { loadBoard, saveBoard } from "./persistence";
 export {
   defaultPreferences,
