@@ -1,26 +1,39 @@
 <script lang="ts">
     import AddWidgetMenu from "$lib/components/AddWidgetMenu.svelte";
+    import { browser } from "$app/environment";
     import {
+        clamp,
         cloneWidgetInstance,
         cloneWidgetInstances,
         createPortableBoardDocument,
         createPersistedBoardState,
         deleteBoardLibraryItem,
+        finishExpiredCountdowns,
         formatTimer,
         getMissingWidgetTypes,
         getBoardLibraryItem,
-        getRemainingSeconds,
+        getStopwatchElapsed,
+        getTrelsonSectionCount,
+        getWidgetRemainingSeconds,
         isPortableBoardDocumentV1,
+        pauseWidgetClocks,
+        projectWidget,
+        rebaseWidget,
+        resizeWidget,
+        snapToGridValue,
         widgetConstraints,
         listBoardLibraryItems,
         saveBoardLibraryItem,
         type BoardLibraryItemV1,
+        type BoardSize,
         type BoardThemeMode,
         type PersistedBoardStateV1,
         type PortableBoardDocumentV1,
+        type ResizeCorner,
         type StoredBoardStateV1,
         type TrelsonPins,
         type WidgetInstance,
+        type WidgetView,
     } from "$lib/board";
     import FloatingControls from "$lib/components/FloatingControls.svelte";
     import SettingsPanel from "$lib/components/SettingsPanel.svelte";
@@ -29,18 +42,13 @@
     import DigitalClockWidget from "$lib/components/widgets/DigitalClockWidget.svelte";
     import LcdClockWidget from "$lib/components/widgets/LcdClockWidget.svelte";
     import LessonTimerWidget from "$lib/components/widgets/LessonTimerWidget.svelte";
-    import BodyTextWidget from "$lib/components/widgets/BodyTextWidget.svelte";
     import LogoWidget from "$lib/components/widgets/LogoWidget.svelte";
     import TextWidget from "$lib/components/widgets/TextWidget.svelte";
     import TimerWidget from "$lib/components/widgets/TimerWidget.svelte";
-    import QrCodeWidget from "$lib/components/widgets/QrCodeWidget.svelte";
     import StopwatchWidget from "$lib/components/widgets/StopwatchWidget.svelte";
     import TrelsonWidget from "$lib/components/widgets/TrelsonWidget.svelte";
-    import {
-        getTrelsonHeight,
-        getTrelsonWidthFromHeight,
-        TRELSON_EDIT_SECTION_COUNT,
-    } from "$lib/components/widgets/trelsonMetrics";
+    import { getTrelsonHeight } from "$lib/components/widgets/trelsonMetrics";
+    import WidgetLoadError from "$lib/components/widgets/WidgetLoadError.svelte";
 	import {
 		BODY_TEXT_FONT_VARIANTS,
 		config as themeConfig,
@@ -61,27 +69,32 @@
 	import { onMount } from "svelte";
 
 	type Theme = BoardThemeMode;
-    type DragState = {
+    type PointerDrag = {
         id: string;
-        offsetX: number;
-        offsetY: number;
-    };
-    type ResizeState = {
-        id: string;
+        pointerId: number;
         startX: number;
         startY: number;
-        startW: number;
-        startH: number;
-    };
-    type BoardSize = {
-        width: number;
-        height: number;
+        /** Geometry on screen when the drag started. */
+        start: WidgetView;
+        /** False until the pointer moves, so a plain click changes nothing. */
+        moved: boolean;
+        /** Set when resizing, otherwise the widget is moved. */
+        corner?: ResizeCorner;
     };
     const INITIAL_BOARD_WIDTH = 1366;
     const INITIAL_BOARD_HEIGHT = 768;
-    const GRID_SIZE = 16;
     const STORAGE_KEY = "lektionstavla.board.v1";
     const STORAGE_SAVE_DELAY_MS = 180;
+    /** Often enough that timers never skip a second or finish late. */
+    const TICK_INTERVAL_MS = 250;
+
+    // The editor and the QR encoder make up most of the JavaScript and are not
+    // on every board, so they are fetched when first needed.
+    const loadBodyTextWidget = () =>
+        import("$lib/components/widgets/BodyTextWidget.svelte");
+    const loadQrCodeWidget = () =>
+        import("$lib/components/widgets/QrCodeWidget.svelte");
+
     const trelsonEnabled = themeConfig.features.trelson;
 	const textWidgetFontVariants = [...TEXT_WIDGET_FONT_VARIANTS];
 	const bodyTextFontVariants = [...BODY_TEXT_FONT_VARIANTS];
@@ -150,9 +163,20 @@
         }, 0);
     }
 
+    /** The inline script in app.html has already applied the stored theme. */
+    function readInitialTheme(): Theme {
+        if (!browser) return "light";
+        const shell = document.querySelector<HTMLElement>(".screen-shell");
+        return shell?.dataset.theme === "dark" ? "dark" : "light";
+    }
+
     let boardElement = $state<HTMLElement | null>(null);
+    let boardSize = $state<BoardSize>({
+        width: INITIAL_BOARD_WIDTH,
+        height: INITIAL_BOARD_HEIGHT,
+    });
     let now = $state(new Date());
-    let theme = $state<Theme>("light");
+    let theme = $state<Theme>(readInitialTheme());
     let addMenuOpen = $state(false);
     let settingsOpen = $state(false);
     let showGrid = $state(false);
@@ -165,9 +189,7 @@
     const FULLSCREEN_DOCK_TRIGGER_ZONE = 80;
     const FULLSCREEN_DOCK_HIDE_DELAY = 2400;
     let selectedWidgetId = $state<string | null>(null);
-    let dragState = $state<DragState | null>(null);
-    let resizeState = $state<ResizeState | null>(null);
-    let lastBoardSize = $state<BoardSize | null>(null);
+    let pointerDrag = $state<PointerDrag | null>(null);
     let boardLibraryItems = $state<BoardLibraryItemV1[]>([]);
     // Must be reactive: the autosave effect below bails out on the first run
     // (before onMount), so a plain variable would leave it without any tracked
@@ -175,9 +197,9 @@
     let storageReady = $state(false);
     /** Last payload written to localStorage, used to skip identical writes. */
     let lastPersistedSnapshot: string | null = null;
-    let widgets = $state<WidgetInstance[]>(
-        createInitialWidgets(INITIAL_BOARD_WIDTH, INITIAL_BOARD_HEIGHT),
-    );
+    // Empty until the saved board has been read in the browser. The server knows
+    // neither the board nor the local time, so it renders no widgets.
+    let widgets = $state<WidgetInstance[]>([]);
 
     const digitalTime = $derived(digitalTimeFormatter.format(now));
     const currentDate = $derived(dateFormatter.format(now));
@@ -190,7 +212,9 @@
         theme === "dark" ? themeConfig.logos.dark : themeConfig.logos.light,
     );
     const hasWidgets = $derived(widgets.length > 0);
-    const showBoardGuide = $derived(!hasWidgets || defaultLayout);
+    const showBoardGuide = $derived(
+        storageReady && (!hasWidgets || defaultLayout),
+    );
     const orderedWidgets = $derived([...widgets].sort((a, b) => a.z - b.z));
     const widgetMenuEntries = $derived(
         enabledWidgetTypes.map((type) => ({
@@ -203,17 +227,21 @@
         })),
     );
 
-    function getBoardSize() {
+    function getBoardSize(): BoardSize {
         const rect = boardElement?.getBoundingClientRect();
 
         return {
-            width: rect?.width ?? INITIAL_BOARD_WIDTH,
-            height: rect?.height ?? INITIAL_BOARD_HEIGHT,
+            width: rect?.width || INITIAL_BOARD_WIDTH,
+            height: rect?.height || INITIAL_BOARD_HEIGHT,
         };
     }
 
-    function clamp(value: number, min: number, max: number) {
-        return Math.min(Math.max(value, min), max);
+    function getView(widget: WidgetInstance) {
+        return projectWidget(
+            widget,
+            boardSize,
+            widget.id === selectedWidgetId,
+        );
     }
 
     function getTopZ() {
@@ -281,6 +309,7 @@
             w: width,
             h: height,
             z: options?.useDefaultZ ? widget.z : getTopZ() + 1,
+            boardSize: { width: boardWidth, height: boardHeight },
         };
 
         if (projectedScaleHeight !== undefined) {
@@ -340,21 +369,42 @@
             };
             instance.h = getTrelsonHeight(
                 instance.w,
-                TRELSON_EDIT_SECTION_COUNT,
+                getTrelsonSectionCount(instance, false),
             );
         }
 
         return instance;
     }
 
+    function isBoardSize(value: unknown): value is BoardSize {
+        const size = value as BoardSize | undefined;
+        return (
+            Number.isFinite(size?.width) &&
+            Number.isFinite(size?.height) &&
+            size!.width > 0 &&
+            size!.height > 0
+        );
+    }
+
+    /**
+     * Validates a stored widget. With `resumeClocks`, timers and stopwatches
+     * that were running keep running, which is what a reload should do. Boards
+     * that are opened from the library or a file start paused.
+     */
     function restoreWidgetInstance(
         widget: Partial<WidgetInstance>,
-        boardWidth: number,
-        boardHeight: number,
+        currentSize: BoardSize,
+        resumeClocks = false,
     ): WidgetInstance | null {
-        if (!widget.type || !enabledWidgetTypes.includes(widget.type)) {
+        if (!widget?.type || !enabledWidgetTypes.includes(widget.type)) {
             return null;
         }
+
+        const { width: boardWidth, height: boardHeight } = isBoardSize(
+            widget.boardSize,
+        )
+            ? widget.boardSize
+            : currentSize;
 
         const restored = {
             ...createWidgetInstance(widget.type, boardWidth, boardHeight, {
@@ -366,6 +416,7 @@
                     ? widget.id
                     : nextWidgetId(widget.type),
             type: widget.type,
+            boardSize: { width: boardWidth, height: boardHeight },
         } satisfies WidgetInstance;
 
         const constraints = widgetConstraints[restored.type];
@@ -416,13 +467,19 @@
             );
             restored.timerRemaining = clamp(
                 Math.floor(
-                    Number(restored.timerRemaining) || restored.timerDuration,
-                ),
+                    Number(restored.timerRemaining ?? restored.timerDuration),
+                ) || 0,
                 0,
                 restored.timerDuration,
             );
-            restored.timerRunning = false;
-            restored.timerEndsAt = null;
+            if (
+                !resumeClocks ||
+                !restored.timerRunning ||
+                !Number.isFinite(restored.timerEndsAt)
+            ) {
+                restored.timerRunning = false;
+                restored.timerEndsAt = null;
+            }
         }
 
         if (restored.type === "lessonTimer") {
@@ -447,13 +504,25 @@
                 0,
                 restored.lessonTimerDurationMinutes * 60,
             );
-            restored.lessonTimerRunning = false;
-            restored.lessonTimerEndsAt = null;
+            if (
+                !resumeClocks ||
+                !restored.lessonTimerRunning ||
+                !Number.isFinite(restored.lessonTimerEndsAt)
+            ) {
+                restored.lessonTimerRunning = false;
+                restored.lessonTimerEndsAt = null;
+            }
         }
 
         if (restored.type === "stopwatch") {
-            restored.stopwatchStartTime = null;
-            restored.stopwatchRunning = false;
+            if (
+                !resumeClocks ||
+                !restored.stopwatchRunning ||
+                !Number.isFinite(restored.stopwatchStartTime)
+            ) {
+                restored.stopwatchStartTime = null;
+                restored.stopwatchRunning = false;
+            }
             restored.stopwatchAccumulated = Math.max(
                 0,
                 Math.floor(Number(restored.stopwatchAccumulated) || 0),
@@ -485,6 +554,7 @@
         }
 
         if (restored.type === "bodyText") {
+            restored.textScale = clamp(Number(restored.textScale) || 1, 0.1, 10);
             restored.bodyTextFont = bodyTextFontVariants.includes(
                 restored.bodyTextFont ?? themeConfig.bodyText.defaultFont,
             )
@@ -522,8 +592,7 @@
     }
 
     function loadPersistedBoardState(
-        boardWidth: number,
-        boardHeight: number,
+        size: BoardSize,
     ): PersistedBoardStateV1 | null {
         try {
             const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -537,9 +606,7 @@
             }
 
             const restoredWidgets = parsed.widgets
-                .map((widget) =>
-                    restoreWidgetInstance(widget, boardWidth, boardHeight),
-                )
+                .map((widget) => restoreWidgetInstance(widget, size, true))
                 .filter((widget): widget is WidgetInstance => widget !== null)
                 .sort((a, b) => a.z - b.z);
 
@@ -562,7 +629,7 @@
                 widgets:
                     restoredWidgets.length > 0
                         ? restoredWidgets
-                        : createInitialWidgets(boardWidth, boardHeight),
+                        : createInitialWidgets(size.width, size.height),
             };
         } catch (error) {
             console.warn("Failed to load saved board state", error);
@@ -593,14 +660,20 @@
         });
     }
 
-    function createPortableBoardSnapshot(): PortableBoardDocumentV1 {
+    /** Copy of the board to keep or share, with all clocks paused. */
+    function createPortableBoardSnapshot(name?: string): PortableBoardDocumentV1 {
+        const copies = cloneWidgetInstances(widgets);
+
+        for (const widget of copies) pauseWidgetClocks(widget);
+
         return createPortableBoardDocument({
             theme,
             showGrid,
             snapToGrid,
             defaultLayout,
-            widgets: cloneWidgetInstances(widgets),
+            widgets: copies,
             meta: {
+                name,
                 exportedAt: new Date().toISOString(),
             },
         });
@@ -636,17 +709,7 @@
             await saveBoardLibraryItem({
                 name: name.trim(),
                 kind,
-                board: createPortableBoardDocument({
-                    theme,
-                    showGrid,
-                    snapToGrid,
-                    defaultLayout,
-                    widgets: cloneWidgetInstances(widgets),
-                    meta: {
-                        name: name.trim(),
-                        exportedAt: new Date().toISOString(),
-                    },
-                }),
+                board: createPortableBoardSnapshot(name.trim()),
             });
             await refreshBoardLibrary();
         } catch (error) {
@@ -660,9 +723,9 @@
             boardDocument,
             enabledWidgetTypes,
         );
-        const { width, height } = getBoardSize();
+        const size = getBoardSize();
         const restoredWidgets = boardDocument.widgets
-            .map((widget) => restoreWidgetInstance(widget, width, height))
+            .map((widget) => restoreWidgetInstance(widget, size))
             .filter((widget): widget is WidgetInstance => widget !== null)
             .sort((a, b) => a.z - b.z);
 
@@ -682,8 +745,7 @@
         snapToGrid = boardDocument.board.snapToGrid;
         defaultLayout = boardDocument.board.defaultLayout;
         selectedWidgetId = null;
-        dragState = null;
-        resizeState = null;
+        pointerDrag = null;
         addMenuOpen = false;
         settingsOpen = false;
         flushPersistedBoardState();
@@ -820,42 +882,10 @@
         widgets = [...widgets, nextWidget];
         defaultLayout = false;
         selectedWidgetId = nextWidget.id;
-        syncTrelsonHeight(nextWidget.id, true);
-    }
-
-    function getTrelsonSectionCount(
-        widget: WidgetInstance,
-        selected = selectedWidgetId === widget.id,
-    ) {
-        if (widget.type !== "trelson") return 0;
-        if (selected) return TRELSON_EDIT_SECTION_COUNT;
-
-        const filledCount = Object.values(
-            widget.trelsonPins ?? defaultTrelsonPins,
-        ).filter((value) => value.trim().length > 0).length;
-
-        return Math.max(2, 1 + filledCount);
-    }
-
-    function syncTrelsonHeight(id: string, forceSelected?: boolean) {
-        const widget = findWidget(id);
-        if (!widget || widget.type !== "trelson") return;
-
-        const sectionCount = getTrelsonSectionCount(
-            widget,
-            forceSelected ?? selectedWidgetId === id,
-        );
-
-        widget.h = getTrelsonHeight(widget.w, sectionCount);
-        widgets = [...widgets];
     }
 
     function selectWidget(id: string) {
-        if (selectedWidgetId && selectedWidgetId !== id) {
-            syncTrelsonHeight(selectedWidgetId, false);
-        }
         selectedWidgetId = id;
-        syncTrelsonHeight(id, true);
     }
 
     function removeWidget(id: string) {
@@ -888,7 +918,6 @@
         const currentZ = widget.z;
         widget.z = otherWidget.z;
         otherWidget.z = currentZ;
-        widgets = [...widgets];
     }
 
     function setDigitalTimerSeconds(id: string, totalSeconds: number) {
@@ -903,7 +932,6 @@
         widget.timerRemaining = nextSeconds;
         widget.timerRunning = false;
         widget.timerEndsAt = null;
-        widgets = [...widgets];
     }
 
     function toggleTimer(id: string) {
@@ -911,23 +939,17 @@
         if (!widget || widget.type !== "timer") return;
 
         if (widget.timerRunning) {
-            widget.timerRemaining = getRemainingSeconds(
-                widget.timerEndsAt,
-                widget.timerRemaining ?? 0,
-            );
-            widget.timerRunning = false;
-            widget.timerEndsAt = null;
+            pauseWidgetClocks(widget);
         } else {
             if ((widget.timerRemaining ?? 0) === 0) {
                 widget.timerRemaining = widget.timerDuration ?? 0;
             }
 
+            now = new Date();
             widget.timerRunning = true;
             widget.timerEndsAt =
-                Date.now() + (widget.timerRemaining ?? 0) * 1000;
+                now.getTime() + (widget.timerRemaining ?? 0) * 1000;
         }
-
-        widgets = [...widgets];
     }
 
     function resetTimer(id: string) {
@@ -937,7 +959,6 @@
         widget.timerRemaining = widget.timerDuration ?? 0;
         widget.timerRunning = false;
         widget.timerEndsAt = null;
-        widgets = [...widgets];
     }
 
     function setLessonTimerDuration(id: string, minutes: number) {
@@ -949,7 +970,6 @@
         widget.lessonTimerRemaining = nextMinutes * 60;
         widget.lessonTimerRunning = false;
         widget.lessonTimerEndsAt = null;
-        widgets = [...widgets];
     }
 
     function toggleLessonTimer(id: string) {
@@ -957,24 +977,18 @@
         if (!widget || widget.type !== "lessonTimer") return;
 
         if (widget.lessonTimerRunning) {
-            widget.lessonTimerRemaining = getRemainingSeconds(
-                widget.lessonTimerEndsAt,
-                widget.lessonTimerRemaining ?? 0,
-            );
-            widget.lessonTimerRunning = false;
-            widget.lessonTimerEndsAt = null;
+            pauseWidgetClocks(widget);
         } else {
             if ((widget.lessonTimerRemaining ?? 0) === 0) {
                 widget.lessonTimerRemaining =
                     (widget.lessonTimerDurationMinutes ?? 0) * 60;
             }
 
+            now = new Date();
             widget.lessonTimerRunning = true;
             widget.lessonTimerEndsAt =
-                Date.now() + (widget.lessonTimerRemaining ?? 0) * 1000;
+                now.getTime() + (widget.lessonTimerRemaining ?? 0) * 1000;
         }
-
-        widgets = [...widgets];
     }
 
     function resetLessonTimer(id: string) {
@@ -985,86 +999,28 @@
             (widget.lessonTimerDurationMinutes ?? 0) * 60;
         widget.lessonTimerRunning = false;
         widget.lessonTimerEndsAt = null;
-        widgets = [...widgets];
     }
 
     /**
-     * Advances the clock and recomputes running countdowns from their absolute
-     * deadline, so the displayed time stays correct even when the interval is
-     * throttled (background tab, sleeping display).
+     * Advances the clock. Running countdowns are derived from their absolute
+     * deadline, so they stay correct even when the interval is throttled
+     * (background tab, sleeping display). They are not written back every
+     * second, which would also save the board every second.
      */
     function tickClockAndTimers() {
         now = new Date();
-
-        const nowMs = now.getTime();
-        let didTick = false;
-
-        for (const widget of widgets) {
-            if (widget.type === "timer" && widget.timerRunning) {
-                const remaining = getRemainingSeconds(
-                    widget.timerEndsAt,
-                    widget.timerRemaining ?? 0,
-                    nowMs,
-                );
-
-                if (remaining !== widget.timerRemaining) {
-                    widget.timerRemaining = remaining;
-                    didTick = true;
-                }
-
-                if (remaining === 0) {
-                    widget.timerRunning = false;
-                    widget.timerEndsAt = null;
-                    didTick = true;
-                }
-            }
-
-            if (widget.type === "lessonTimer" && widget.lessonTimerRunning) {
-                const remaining = getRemainingSeconds(
-                    widget.lessonTimerEndsAt,
-                    widget.lessonTimerRemaining ?? 0,
-                    nowMs,
-                );
-
-                if (remaining !== widget.lessonTimerRemaining) {
-                    widget.lessonTimerRemaining = remaining;
-                    didTick = true;
-                }
-
-                if (remaining === 0) {
-                    widget.lessonTimerRunning = false;
-                    widget.lessonTimerEndsAt = null;
-                    didTick = true;
-                }
-            }
-        }
-
-        if (didTick) {
-            widgets = [...widgets];
-        }
-    }
-
-    function getStopwatchElapsed(widget: WidgetInstance) {
-        const accumulated = widget.stopwatchAccumulated ?? 0;
-        if (widget.stopwatchRunning && widget.stopwatchStartTime) {
-            return accumulated + (Date.now() - widget.stopwatchStartTime);
-        }
-        return accumulated;
+        finishExpiredCountdowns(widgets, now.getTime());
     }
 
     function toggleStopwatch(id: string) {
         const widget = findWidget(id);
         if (!widget || widget.type !== "stopwatch") return;
         if (widget.stopwatchRunning) {
-            const elapsed = getStopwatchElapsed(widget);
-            widget.stopwatchAccumulated = elapsed;
-            widget.stopwatchStartTime = null;
-            widget.stopwatchRunning = false;
+            pauseWidgetClocks(widget);
         } else {
             widget.stopwatchStartTime = Date.now();
             widget.stopwatchRunning = true;
         }
-        widgets = [...widgets];
     }
 
     function resetStopwatch(id: string) {
@@ -1074,7 +1030,6 @@
         widget.stopwatchAccumulated = 0;
         widget.stopwatchRunning = false;
         widget.stopwatchLaps = [];
-        widgets = [...widgets];
     }
 
     function lapStopwatch(id: string) {
@@ -1082,14 +1037,12 @@
         if (!widget || widget.type !== "stopwatch") return;
         const elapsed = getStopwatchElapsed(widget);
         widget.stopwatchLaps = [elapsed, ...(widget.stopwatchLaps ?? [])];
-        widgets = [...widgets];
     }
 
     function updateQrValue(id: string, value: string) {
         const widget = findWidget(id);
         if (!widget || widget.type !== "qrcode") return;
         widget.qrValue = value;
-        widgets = [...widgets];
     }
 
     function toggleTheme() {
@@ -1105,7 +1058,6 @@
         const nextIndex = (currentIndex + 1) % textWidgetFontVariants.length;
 
         widget.textFont = textWidgetFontVariants[nextIndex];
-        widgets = [...widgets];
     }
 
     function setTextWidgetBackground(
@@ -1115,14 +1067,12 @@
         const widget = findWidget(id);
         if (!widget || widget.type !== "text") return;
         widget.textBackground = background;
-        widgets = [...widgets];
     }
 
     function setTextWidgetColor(id: string, color: TextWidgetColorVariant) {
         const widget = findWidget(id);
         if (!widget || widget.type !== "text") return;
         widget.textColor = color;
-        widgets = [...widgets];
     }
 
     function updateTextWidgetValue(id: string, value: string) {
@@ -1130,8 +1080,12 @@
         if (!widget || (widget.type !== "text" && widget.type !== "bodyText"))
             return;
 
+        // The width of a heading follows its text. Placing it on this board first
+        // keeps it from sliding sideways while typing.
+        if (widget.type === "text") {
+            rebaseWidget(widget, getView(widget), boardSize);
+        }
         widget.textValue = value;
-        widgets = [...widgets];
     }
 
     function setBodyTextWidgetFont(id: string, font: BodyTextFontVariant) {
@@ -1139,7 +1093,6 @@
         if (!widget || widget.type !== "bodyText") return;
 
         widget.bodyTextFont = font;
-        widgets = [...widgets];
     }
 
     function setBodyTextWidgetBackground(
@@ -1150,7 +1103,6 @@
         if (!widget || widget.type !== "bodyText") return;
 
         widget.textBackground = background;
-        widgets = [...widgets];
     }
 
     function setBodyTextWidgetColor(
@@ -1161,7 +1113,6 @@
         if (!widget || widget.type !== "bodyText") return;
 
         widget.textColor = color;
-        widgets = [...widgets];
     }
 
     function updateTrelsonPin(
@@ -1178,7 +1129,6 @@
             ...widget.trelsonPins,
             [field]: sanitized,
         };
-        syncTrelsonHeight(id);
     }
 
     function toggleShowGrid() {
@@ -1212,8 +1162,7 @@
         snapToGrid = false;
         defaultLayout = true;
         selectedWidgetId = null;
-        dragState = null;
-        resizeState = null;
+        pointerDrag = null;
         addMenuOpen = false;
         settingsOpen = false;
         flushPersistedBoardState();
@@ -1228,6 +1177,8 @@
     function toggleAddMenu() {
         addMenuOpen = !addMenuOpen;
         if (addMenuOpen) {
+            // Ready by the time a widget is picked. Failures show in the widget.
+            void Promise.allSettled([loadBodyTextWidget(), loadQrCodeWidget()]);
             settingsOpen = false;
             if (fullscreenActive) clearFullscreenDockTimeout();
         } else if (fullscreenActive) {
@@ -1306,210 +1257,63 @@
         }, 2600);
     }
 
-    function startDrag(event: PointerEvent, id: string) {
-        if (!boardElement) return;
-
-        const rect = boardElement.getBoundingClientRect();
+    function startPointerDrag(
+        event: PointerEvent,
+        id: string,
+        corner?: ResizeCorner,
+    ) {
         const widget = findWidget(id);
         if (!widget) return;
 
-        dragState = {
+        pointerDrag = {
             id,
-            offsetX: event.clientX - rect.left - widget.x,
-            offsetY: event.clientY - rect.top - widget.y,
-        };
-    }
-
-    function startResize(event: PointerEvent, id: string) {
-        const widget = findWidget(id);
-        if (!widget) return;
-
-        resizeState = {
-            id,
+            pointerId: event.pointerId,
             startX: event.clientX,
             startY: event.clientY,
-            startW: widget.w,
-            startH: widget.h,
+            start: getView(widget),
+            moved: false,
+            corner,
         };
-    }
-
-    function snapValue(value: number) {
-        return Math.round(value / GRID_SIZE) * GRID_SIZE;
     }
 
     function handlePointerMove(event: PointerEvent) {
-        if (!boardElement) return;
+        if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
 
-        const rect = boardElement.getBoundingClientRect();
+        const widget = findWidget(pointerDrag.id);
+        if (!widget) return;
 
-        if (dragState) {
-            const widget = findWidget(dragState.id);
-            if (!widget) return;
+        const { start, corner } = pointerDrag;
+        const dx = event.clientX - pointerDrag.startX;
+        const dy = event.clientY - pointerDrag.startY;
 
-            const rawX = event.clientX - rect.left - dragState.offsetX;
-            const rawY = event.clientY - rect.top - dragState.offsetY;
-            const nextX = snapToGrid ? snapValue(rawX) : rawX;
-            const nextY = snapToGrid ? snapValue(rawY) : rawY;
+        if (!pointerDrag.moved && dx === 0 && dy === 0) return;
+        pointerDrag.moved = true;
 
-            widget.x = Math.max(0, Math.min(nextX, rect.width - widget.w));
-            widget.y = Math.max(0, Math.min(nextY, rect.height - widget.h));
-            widgets = [...widgets];
+        if (corner) {
+            const next = resizeWidget({
+                widget,
+                start,
+                corner,
+                dx,
+                dy,
+                board: boardSize,
+                snap: snapToGrid,
+            });
+            rebaseWidget(widget, next, boardSize);
             return;
         }
 
-        if (resizeState) {
-            const widget = findWidget(resizeState.id);
-            if (!widget) return;
+        const snap = snapToGrid ? snapToGridValue : (value: number) => value;
 
-            const deltaX = event.clientX - resizeState.startX;
-            const deltaY = event.clientY - resizeState.startY;
-            const constraints = widgetConstraints[widget.type];
-            const maxW = rect.width - widget.x;
-            const maxH = rect.height - widget.y;
-
-            let nextW = resizeState.startW + deltaX;
-            let nextH = resizeState.startH + deltaY;
-
-            if (widget.type === "trelson") {
-                const sectionCount = getTrelsonSectionCount(widget, true);
-                const widthCandidate = resizeState.startW + deltaX;
-                const heightCandidate = resizeState.startH + deltaY;
-                const heightDrivenWidth = getTrelsonWidthFromHeight(
-                    Math.max(constraints.minH, Math.min(heightCandidate, maxH)),
-                    sectionCount,
-                );
-
-                nextW =
-                    Math.abs(deltaY) > Math.abs(deltaX)
-                        ? heightDrivenWidth
-                        : widthCandidate;
-                nextW = Math.max(constraints.minW, Math.min(nextW, maxW));
-
-                if (snapToGrid) {
-                    nextW = Math.max(
-                        constraints.minW,
-                        Math.min(snapValue(nextW), maxW),
-                    );
-                }
-
-                const derivedHeight = getTrelsonHeight(nextW, sectionCount);
-
-                widget.w = nextW;
-                widget.h = Math.max(
-                    constraints.minH,
-                    Math.min(derivedHeight, maxH),
-                );
-                widgets = [...widgets];
-                return;
-            }
-
-            if (constraints.autoWidth) {
-                const aspectRatio = resizeState.startW / resizeState.startH;
-                const heightDeltaFromWidth =
-                    deltaX / Math.max(aspectRatio, 0.01);
-                const dominantDelta =
-                    Math.abs(heightDeltaFromWidth) > Math.abs(deltaY)
-                        ? heightDeltaFromWidth
-                        : deltaY;
-
-                nextH = Math.max(
-                    constraints.minH,
-                    Math.min(resizeState.startH + dominantDelta, maxH),
-                );
-                nextW = Math.max(
-                    constraints.minW,
-                    Math.min(nextH * aspectRatio, maxW),
-                );
-
-                if (snapToGrid) {
-                    nextH = Math.max(
-                        constraints.minH,
-                        Math.min(snapValue(nextH), maxH),
-                    );
-                    nextW = Math.max(
-                        constraints.minW,
-                        Math.min(nextH * aspectRatio, maxW),
-                    );
-                }
-
-                widget.scaleH = nextH;
-                widget.h =
-                    widget.type === "text" ? Math.max(nextH, widget.h) : nextH;
-                widget.w = nextW;
-                widgets = [...widgets];
-                return;
-            }
-
-            if (constraints.keepAspect && constraints.aspectRatio) {
-                const widthDriven = Math.max(
-                    constraints.minW,
-                    Math.min(nextW, maxW),
-                );
-                const heightFromWidth = widthDriven / constraints.aspectRatio;
-                const heightDriven = Math.max(
-                    constraints.minH,
-                    Math.min(nextH, maxH),
-                );
-                const widthFromHeight = heightDriven * constraints.aspectRatio;
-                const widthChange = Math.abs(deltaX);
-                const heightChange = Math.abs(deltaY);
-
-                if (widthChange >= heightChange) {
-                    nextW = widthDriven;
-                    nextH = heightFromWidth;
-                } else {
-                    nextH = heightDriven;
-                    nextW = widthFromHeight;
-                }
-
-                if (nextH > maxH) {
-                    nextH = maxH;
-                    nextW = nextH * constraints.aspectRatio;
-                }
-
-                if (nextW > maxW) {
-                    nextW = maxW;
-                    nextH = nextW / constraints.aspectRatio;
-                }
-
-                nextW = Math.max(constraints.minW, nextW);
-                nextH = Math.max(constraints.minH, nextH);
-            } else {
-                nextW = Math.max(constraints.minW, Math.min(nextW, maxW));
-                nextH = Math.max(constraints.minH, Math.min(nextH, maxH));
-            }
-
-            if (snapToGrid) {
-                if (constraints.keepAspect && constraints.aspectRatio) {
-                    nextW = Math.max(
-                        constraints.minW,
-                        Math.min(snapValue(nextW), maxW),
-                    );
-                    nextH = nextW / constraints.aspectRatio;
-
-                    if (nextH > maxH) {
-                        nextH = Math.max(
-                            constraints.minH,
-                            Math.min(snapValue(maxH), maxH),
-                        );
-                        nextW = nextH * constraints.aspectRatio;
-                    }
-                } else {
-                    nextW = Math.max(
-                        constraints.minW,
-                        Math.min(snapValue(nextW), maxW),
-                    );
-                    nextH = Math.max(
-                        constraints.minH,
-                        Math.min(snapValue(nextH), maxH),
-                    );
-                }
-            }
-
-            widget.w = nextW;
-            widget.h = nextH;
-            widgets = [...widgets];
-        }
+        rebaseWidget(
+            widget,
+            {
+                ...start,
+                x: clamp(snap(start.x + dx), 0, boardSize.width - start.w),
+                y: clamp(snap(start.y + dy), 0, boardSize.height - start.h),
+            },
+            boardSize,
+        );
     }
 
     function syncIntrinsicSize(
@@ -1517,177 +1321,40 @@
         size: { width: number; height: number },
     ) {
         const widget = findWidget(id);
-        if (!widget || !boardElement) return;
+        if (!widget) return;
 
         const constraints = widgetConstraints[widget.type];
 
         if (!constraints.autoWidth) return;
 
-        const boardRect = boardElement.getBoundingClientRect();
-        const maxW = boardRect.width - widget.x;
-        const maxH = boardRect.height - widget.y;
-        const nextW = Math.max(constraints.minW, Math.min(size.width, maxW));
+        const view = getView(widget);
+        const nextW = clamp(
+            size.width,
+            constraints.minW,
+            boardSize.width - view.x,
+        );
         const nextH =
             widget.type === "text"
                 ? Math.max(
-                      widget.scaleH ?? constraints.minH,
-                      Math.min(size.height, maxH),
+                      view.scaleH,
+                      Math.min(size.height, boardSize.height - view.y),
                   )
-                : (widget.scaleH ?? widget.h);
+                : view.scaleH;
 
-        if (Math.abs(widget.w - nextW) < 1 && Math.abs(widget.h - nextH) < 1) {
+        if (Math.abs(view.w - nextW) < 1 && Math.abs(view.h - nextH) < 1) {
             return;
         }
 
-        widget.w = nextW;
-        widget.h = nextH;
-        widgets = [...widgets];
+        widget.w = nextW / view.scale;
+        widget.h = nextH / view.scale;
     }
 
-    function rescaleWidgetsForBoardSize(
-        previousWidth: number,
-        previousHeight: number,
-        nextWidth: number,
-        nextHeight: number,
-    ) {
-        if (
-            widgets.length === 0 ||
-            previousWidth <= 0 ||
-            previousHeight <= 0 ||
-            nextWidth <= 0 ||
-            nextHeight <= 0
-        ) {
-            return;
-        }
-
-        const widthRatio = nextWidth / previousWidth;
-        const heightRatio = nextHeight / previousHeight;
-
-        if (
-            Math.abs(widthRatio - 1) < 0.001 &&
-            Math.abs(heightRatio - 1) < 0.001
-        ) {
-            return;
-        }
-
-        widgets = widgets.map((widget) => {
-            const constraints = widgetConstraints[widget.type];
-            const nextWidget = { ...widget };
-
-            if (widget.type === "trelson") {
-                let nextW = clamp(widget.w, constraints.minW, nextWidth);
-                let nextH = getTrelsonHeight(
-                    nextW,
-                    getTrelsonSectionCount(
-                        widget,
-                        selectedWidgetId === widget.id,
-                    ),
-                );
-
-                if (nextH > nextHeight) {
-                    nextH = nextHeight;
-                    nextW = Math.max(
-                        constraints.minW,
-                        Math.min(
-                            getTrelsonWidthFromHeight(
-                                nextH,
-                                getTrelsonSectionCount(
-                                    widget,
-                                    selectedWidgetId === widget.id,
-                                ),
-                            ),
-                            nextWidth,
-                        ),
-                    );
-                    nextH = getTrelsonHeight(
-                        nextW,
-                        getTrelsonSectionCount(
-                            widget,
-                            selectedWidgetId === widget.id,
-                        ),
-                    );
-                }
-
-                nextWidget.w = nextW;
-                nextWidget.h = nextH;
-            } else if (constraints.autoWidth) {
-                const nextScaleH = clamp(
-                    widget.scaleH ?? widget.h,
-                    constraints.minH,
-                    nextHeight,
-                );
-
-                nextWidget.scaleH = nextScaleH;
-                nextWidget.w = clamp(widget.w, constraints.minW, nextWidth);
-                nextWidget.h =
-                    widget.type === "text"
-                        ? Math.max(nextScaleH, Math.min(widget.h, nextHeight))
-                        : nextScaleH;
-            } else if (constraints.keepAspect && constraints.aspectRatio) {
-                const fitRatio = Math.min(
-                    nextWidth / widget.w,
-                    nextHeight / widget.h,
-                    1,
-                );
-                let nextW = widget.w * fitRatio;
-                let nextH = widget.h * fitRatio;
-
-                nextWidget.w = Math.max(constraints.minW, nextW);
-                nextWidget.h = Math.max(constraints.minH, nextH);
-            } else {
-                nextWidget.w = clamp(widget.w, constraints.minW, nextWidth);
-                nextWidget.h = clamp(widget.h, constraints.minH, nextHeight);
-            }
-
-            nextWidget.x = clamp(
-                widget.x * widthRatio,
-                0,
-                Math.max(0, nextWidth - nextWidget.w),
-            );
-            nextWidget.y = clamp(
-                widget.y * heightRatio,
-                0,
-                Math.max(0, nextHeight - nextWidget.h),
-            );
-
-            return nextWidget;
-        });
-    }
-
-    function syncBoardSizeAndLayout() {
-        if (!boardElement) return;
-
-        const rect = boardElement.getBoundingClientRect();
-        const nextBoardSize = {
-            width: rect.width,
-            height: rect.height,
-        };
-        const previousBoardSize = lastBoardSize;
-
-        lastBoardSize = nextBoardSize;
-
-        if (!previousBoardSize || dragState || resizeState) {
-            return;
-        }
-
-        rescaleWidgetsForBoardSize(
-            previousBoardSize.width,
-            previousBoardSize.height,
-            nextBoardSize.width,
-            nextBoardSize.height,
-        );
-    }
-
-    function stopDrag() {
-        dragState = null;
-        resizeState = null;
+    function stopPointerDrag(event: PointerEvent) {
+        if (event.pointerId === pointerDrag?.pointerId) pointerDrag = null;
     }
 
     function clearSelection() {
-        if (dragState || resizeState) return;
-        if (selectedWidgetId) {
-            syncTrelsonHeight(selectedWidgetId, false);
-        }
+        if (pointerDrag) return;
         selectedWidgetId = null;
         addMenuOpen = false;
         settingsOpen = false;
@@ -1698,14 +1365,23 @@
         if (!source) return;
 
         const offset = 20;
+        const view = getView(source);
         const newId = nextWidgetId(source.type);
         const clone: WidgetInstance = {
             ...cloneWidgetInstance(source),
             id: newId,
-            x: source.x + offset,
-            y: source.y + offset,
             z: getTopZ() + 1,
         };
+
+        rebaseWidget(
+            clone,
+            {
+                ...view,
+                x: clamp(view.x + offset, 0, boardSize.width - view.w),
+                y: clamp(view.y + offset, 0, boardSize.height - view.h),
+            },
+            boardSize,
+        );
 
         widgets = [...widgets, clone];
         defaultLayout = false;
@@ -1757,11 +1433,8 @@
         let boardResizeObserver: ResizeObserver | null = null;
 
         if (boardElement) {
-            const rect = boardElement.getBoundingClientRect();
-            const persistedState = loadPersistedBoardState(
-                rect.width,
-                rect.height,
-            );
+            boardSize = getBoardSize();
+            const persistedState = loadPersistedBoardState(boardSize);
 
             if (persistedState) {
                 theme = persistedState.theme;
@@ -1772,17 +1445,17 @@
                 widgets = persistedState.widgets;
             } else {
                 defaultLayout = true;
-                widgets = createInitialWidgets(rect.width, rect.height);
+                widgets = createInitialWidgets(
+                    boardSize.width,
+                    boardSize.height,
+                );
             }
 
             setWidgetIdCounterFromWidgets(widgets);
             refreshBoardLibrary();
-            lastBoardSize = {
-                width: rect.width,
-                height: rect.height,
-            };
+            tickClockAndTimers();
             boardResizeObserver = new ResizeObserver(() => {
-                syncBoardSizeAndLayout();
+                boardSize = getBoardSize();
             });
             boardResizeObserver.observe(boardElement);
         }
@@ -1799,11 +1472,15 @@
             if (!document.hidden) tickClockAndTimers();
         };
 
-        const interval = window.setInterval(tickClockAndTimers, 1000);
+        const interval = window.setInterval(
+            tickClockAndTimers,
+            TICK_INTERVAL_MS,
+        );
 
         window.addEventListener("pointermove", handlePointerMove);
         window.addEventListener("pointermove", handleFullscreenPointerMove);
-        window.addEventListener("pointerup", stopDrag);
+        window.addEventListener("pointerup", stopPointerDrag);
+        window.addEventListener("pointercancel", stopPointerDrag);
         window.addEventListener("keydown", handleKeyDown, { capture: true });
         // `pagehide` also fires when the page enters the back/forward cache,
         // so it covers unload without the `beforeunload` bfcache penalty.
@@ -1817,7 +1494,8 @@
             clearFullscreenDockTimeout();
             window.removeEventListener("pointermove", handlePointerMove);
             window.removeEventListener("pointermove", handleFullscreenPointerMove);
-            window.removeEventListener("pointerup", stopDrag);
+            window.removeEventListener("pointerup", stopPointerDrag);
+            window.removeEventListener("pointercancel", stopPointerDrag);
             window.removeEventListener("keydown", handleKeyDown, { capture: true });
             window.removeEventListener("pagehide", handlePageHide);
             document.removeEventListener(
@@ -1910,25 +1588,28 @@
 
             {#each orderedWidgets as widget (widget.id)}
                 {@const selected = selectedWidgetId === widget.id}
+                {@const view = getView(widget)}
                 {@const shell = {
-                    x: widget.x,
-                    y: widget.y,
-                    w: widget.w,
-                    h: widget.h,
+                    x: view.x,
+                    y: view.y,
+                    w: view.w,
+                    h: view.h,
                     z: widget.z,
                     selected,
                     onSelect: () => selectWidget(widget.id),
                     onMoveStart: (event: PointerEvent) =>
-                        startDrag(event, widget.id),
-                    onResizeStart: (event: PointerEvent) =>
-                        startResize(event, widget.id),
+                        startPointerDrag(event, widget.id),
+                    onResizeStart: (
+                        event: PointerEvent,
+                        corner: ResizeCorner,
+                    ) => startPointerDrag(event, widget.id, corner),
                     onBringForward: () => moveWidgetLayer(widget.id, "forward"),
                     onSendBackward: () => moveWidgetLayer(widget.id, "backward"),
                     onDelete: () => removeWidget(widget.id),
                 }}
                 {@const onMeasure = (size: { width: number; height: number }) =>
                     syncIntrinsicSize(widget.id, size)}
-                {@const scaleHeight = widget.scaleH ?? widget.h}
+                {@const scaleHeight = view.scaleH}
 
                 {#if widget.type === "logo"}
                     <LogoWidget {...shell} src={activeLogo} />
@@ -1989,8 +1670,10 @@
                         {...shell}
                         durationMinutes={widget.lessonTimerDurationMinutes ??
                             60}
-                        remainingSeconds={widget.lessonTimerRemaining ??
-                            60 * 60}
+                        remainingSeconds={getWidgetRemainingSeconds(
+                            widget,
+                            now.getTime(),
+                        )}
                         running={widget.lessonTimerRunning ?? false}
                         onDurationChange={(minutes) =>
                             setLessonTimerDuration(widget.id, minutes)}
@@ -1998,13 +1681,16 @@
                         onReset={() => resetLessonTimer(widget.id)}
                     />
                 {:else if widget.type === "timer"}
+                    {@const seconds = getWidgetRemainingSeconds(
+                        widget,
+                        now.getTime(),
+                    )}
                     <TimerWidget
                         {...shell}
-                        seconds={widget.timerRemaining ?? 15 * 60}
-                        label={formatTimer(widget.timerRemaining ?? 15 * 60)}
+                        {seconds}
+                        label={formatTimer(seconds)}
                         progress={(widget.timerDuration ?? 0) > 0
-                            ? (widget.timerRemaining ?? 0) /
-                              (widget.timerDuration ?? 1)
+                            ? seconds / (widget.timerDuration ?? 1)
                             : 0}
                         running={widget.timerRunning ?? false}
                         onSetSeconds={(seconds) =>
@@ -2013,29 +1699,35 @@
                         onReset={() => resetTimer(widget.id)}
                     />
                 {:else if widget.type === "bodyText"}
-                    <BodyTextWidget
-                        {...shell}
-                        resizing={resizeState?.id === widget.id}
-                        isDark={theme === "dark"}
-                        value={widget.textValue ?? "Skriv instruktioner här..."}
-                        font={widget.bodyTextFont ??
-                            themeConfig.bodyText.defaultFont}
-                        background={widget.textBackground ??
-                            themeConfig.textWidget.defaultBackground}
-                        color={widget.textColor ??
-                            themeConfig.textWidget.defaultColor}
-                        fontLabels={themeConfig.bodyText.fontLabels}
-                        fontFamilies={themeConfig.bodyText.fontFamilies}
-                        backgroundLabels={themeConfig.textWidget
-                            .backgroundLabels}
-                        colorLabels={themeConfig.textWidget.colorLabels}
-                        onValueChange={(value) =>
-                            updateTextWidgetValue(widget.id, value)}
-                        onBackgroundSelect={(background) =>
-                            setBodyTextWidgetBackground(widget.id, background)}
-                        onColorSelect={(color) =>
-                            setBodyTextWidgetColor(widget.id, color)}
-                    />
+                    {#await loadBodyTextWidget() then { default: BodyTextWidget }}
+                        <BodyTextWidget
+                            {...shell}
+                            resizing={pointerDrag?.id === widget.id &&
+                                pointerDrag.corner !== undefined}
+                            textScale={view.textScale}
+                            isDark={theme === "dark"}
+                            value={widget.textValue ?? "Skriv instruktioner här..."}
+                            font={widget.bodyTextFont ??
+                                themeConfig.bodyText.defaultFont}
+                            background={widget.textBackground ??
+                                themeConfig.textWidget.defaultBackground}
+                            color={widget.textColor ??
+                                themeConfig.textWidget.defaultColor}
+                            fontLabels={themeConfig.bodyText.fontLabels}
+                            fontFamilies={themeConfig.bodyText.fontFamilies}
+                            backgroundLabels={themeConfig.textWidget
+                                .backgroundLabels}
+                            colorLabels={themeConfig.textWidget.colorLabels}
+                            onValueChange={(value) =>
+                                updateTextWidgetValue(widget.id, value)}
+                            onBackgroundSelect={(background) =>
+                                setBodyTextWidgetBackground(widget.id, background)}
+                            onColorSelect={(color) =>
+                                setBodyTextWidgetColor(widget.id, color)}
+                        />
+                    {:catch}
+                        <WidgetLoadError {...shell} title="Brödtext" />
+                    {/await}
                 {:else if widget.type === "stopwatch"}
                     <StopwatchWidget
                         {...shell}
@@ -2048,12 +1740,16 @@
                         onLap={() => lapStopwatch(widget.id)}
                     />
                 {:else if widget.type === "qrcode"}
-                    <QrCodeWidget
-                        {...shell}
-                        value={widget.qrValue ?? ""}
-                        onValueChange={(value) =>
-                            updateQrValue(widget.id, value)}
-                    />
+                    {#await loadQrCodeWidget() then { default: QrCodeWidget }}
+                        <QrCodeWidget
+                            {...shell}
+                            value={widget.qrValue ?? ""}
+                            onValueChange={(value) =>
+                                updateQrValue(widget.id, value)}
+                        />
+                    {:catch}
+                        <WidgetLoadError {...shell} title="QR-kod" />
+                    {/await}
                 {:else if widget.type === "trelson"}
                     <TrelsonWidget
                         {...shell}

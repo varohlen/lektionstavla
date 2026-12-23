@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ResizeCorner } from '$lib/board';
 	import WidgetShell from './WidgetShell.svelte';
 
 	type Props = {
@@ -11,7 +12,7 @@
 		src: string;
 		onSelect: () => void;
 		onMoveStart: (event: PointerEvent) => void;
-		onResizeStart: (event: PointerEvent) => void;
+		onResizeStart: (event: PointerEvent, corner: ResizeCorner) => void;
 		onBringForward: () => void;
 		onSendBackward: () => void;
 		onDelete?: () => void;

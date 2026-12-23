@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ResizeCorner } from '$lib/board';
 	import QRCode from 'qrcode';
 	import { untrack } from 'svelte';
 	import WidgetShell from './WidgetShell.svelte';
@@ -16,7 +17,7 @@
 		value: string;
 		onSelect: () => void;
 		onMoveStart: (event: PointerEvent) => void;
-		onResizeStart: (event: PointerEvent) => void;
+		onResizeStart: (event: PointerEvent, corner: ResizeCorner) => void;
 		onBringForward: () => void;
 		onSendBackward: () => void;
 		onDelete?: () => void;

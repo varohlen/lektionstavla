@@ -15,9 +15,16 @@ export type TrelsonPins = {
   close: string;
 };
 
+export type BoardSize = { width: number; height: number };
+
 export type WidgetInstance = {
   id: string;
   type: WidgetType;
+  /**
+   * Size of the board that `x`, `y`, `w`, `h` and `scaleH` refer to. Missing in
+   * documents from older builds, which only stored plain pixels.
+   */
+  boardSize?: BoardSize;
   x: number;
   y: number;
   w: number;
@@ -29,6 +36,8 @@ export type WidgetInstance = {
   bodyTextFont?: BodyTextFontVariant;
   textBackground?: TextWidgetBackgroundVariant;
   textColor?: TextWidgetColorVariant;
+  /** Zoom of the body text at `boardSize`. */
+  textScale?: number;
   timerDuration?: number;
   timerRemaining?: number;
   timerRunning?: boolean;

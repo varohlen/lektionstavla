@@ -15,6 +15,10 @@
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/league-spartan": "^5.3.1",
+    "@fontsource/knewave": "^5.3.1",
     "@tiptap/core": "^3.22.0",
     "@tiptap/extension-bullet-list": "^3.22.0",
     "@tiptap/extension-font-size": "3.0.0-next.3",
@@ -25,12 +29,10 @@
     "@tiptap/extension-text-style": "^3.22.0",
     "@tiptap/starter-kit": "^3.22.0",
     "@types/qrcode": "^1.5.6",
-    "lucide-svelte": "^0.577.0",
     "qrcode": "^1.5.4",
     "svooltip": "^0.9.0"
   },
   "devDependencies": {
-    "@sveltejs/adapter-auto": "^7.0.0",
     "@sveltejs/adapter-cloudflare": "^7.2.8",
     "@sveltejs/kit": "^2.50.2",
     "@sveltejs/vite-plugin-svelte": "^6.2.4",

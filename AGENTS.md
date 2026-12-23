@@ -67,6 +67,10 @@ apps/
 - `THEME` väljs vid bygge, inte i webbläsaren. `svelte.config.js` kopplar `$theme` till temamappen; utan miljövariabel används `default`.
 - Teman styr profil och utseende. Widgetutbud och startlayout kommer separat från `src/lib/variant/core.ts` och `default.ts`.
 - Aktiv tavla lagras i localStorage under `lektionstavla.board.v1`. Bibliotekets tavlor och mallar ligger i IndexedDB `lektionstavla-library`. Bevara kompatibiliteten med dokumentformatet `version: 1` och äldre lagrade tavelflaggor på toppnivå.
+- Widgetarnas mått gäller den tavelstorlek som står i widgetens `boardSize`. Det som visas räknas om till aktuell skärm i `src/lib/board/geometry.ts`. Skriv bara nya mått via `rebaseWidget`, så att ett litet fönster inte förstör layouten. Äldre widgetar utan `boardSize` tolkas som aktuell skärms pixlar.
+- Igångsatta timers sparas som sluttid och räknas fram vid visning. Skriv inte tillbaka återstående tid varje sekund: då sparas tavlan varje sekund. Omladdning fortsätter klockorna, medan bibliotek och export sparar dem pausade.
+- Brödtext- och QR-widgetarna laddas först när de behövs, eftersom Tiptap och QR-kodaren är störst i bygget. Importera dem inte statiskt.
+- Typsnitten kommer från `@fontsource`-paket och serveras av appen. Hämta inte typsnitt från Google.
 - `/matte` och `/matte/[...rest]` gör permanenta omdirigeringar till matematik.nu och behåller query-parametrar. Matematikmaterialet ligger i ett annat projekt.
 - Deploy-kommandon körs från `apps/board`. `vp run deploy` kör bara Wrangler och kräver ett föregående `vp build`.
 - `vp run deploy:partille` bygger med `THEME=partille-gymnasium` och deployar med `wrangler.partille.jsonc`. Båda varianterna använder samma byggkatalog `.svelte-kit/cloudflare`; bygg rätt tema inför varje deploy.

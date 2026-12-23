@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ResizeCorner } from '$lib/board';
 	import { onMount } from 'svelte';
 	import WidgetShell from './WidgetShell.svelte';
 	import { getIntrinsicTextMetrics } from './intrinsicTextMetrics';
@@ -31,7 +32,7 @@
 		>;
 		onSelect: () => void;
 		onMoveStart: (event: PointerEvent) => void;
-		onResizeStart: (event: PointerEvent) => void;
+		onResizeStart: (event: PointerEvent, corner: ResizeCorner) => void;
 		onBringForward: () => void;
 		onSendBackward: () => void;
 		onDelete?: () => void;

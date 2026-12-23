@@ -1,5 +1,12 @@
 import { expect, test } from "vite-plus/test";
-import { formatTimer, getRemainingSeconds } from "./time";
+import {
+  finishExpiredCountdowns,
+  formatTimer,
+  getRemainingSeconds,
+  getWidgetRemainingSeconds,
+  pauseWidgetClocks,
+} from "./time";
+import type { WidgetInstance } from "./types";
 
 test("counts down from an absolute deadline", () => {
   const now = 1_000_000;
@@ -42,4 +49,53 @@ test("formats below and above an hour", () => {
 
 test("clamps negative input when formatting", () => {
   expect(formatTimer(-30)).toBe("00:00");
+});
+
+const NOW = 1_000_000;
+
+function makeTimer(overrides: Partial<WidgetInstance> = {}): WidgetInstance {
+  return {
+    id: "timer-1",
+    type: "timer",
+    x: 0,
+    y: 0,
+    w: 400,
+    h: 200,
+    z: 1,
+    timerDuration: 600,
+    timerRemaining: 600,
+    timerRunning: true,
+    timerEndsAt: NOW + 90_000,
+    ...overrides,
+  };
+}
+
+test("a running timer counts from its deadline and a paused one stands still", () => {
+  expect(getWidgetRemainingSeconds(makeTimer(), NOW)).toBe(90);
+  expect(getWidgetRemainingSeconds(makeTimer({ timerRunning: false }), NOW)).toBe(600);
+});
+
+test("pausing keeps the current value of timers and stopwatches", () => {
+  const timer = makeTimer();
+  pauseWidgetClocks(timer, NOW);
+  expect(timer).toMatchObject({ timerRunning: false, timerEndsAt: null, timerRemaining: 90 });
+
+  const stopwatch = makeTimer({
+    type: "stopwatch",
+    stopwatchRunning: true,
+    stopwatchAccumulated: 1000,
+    stopwatchStartTime: NOW - 500,
+  });
+  pauseWidgetClocks(stopwatch, NOW);
+  expect(stopwatch).toMatchObject({ stopwatchRunning: false, stopwatchAccumulated: 1500 });
+});
+
+test("only countdowns that reached zero while running are finished", () => {
+  const done = makeTimer({ timerEndsAt: NOW - 1 });
+  const running = makeTimer();
+  const alreadyZero = makeTimer({ timerRunning: false, timerRemaining: 0 });
+
+  expect(finishExpiredCountdowns([done, running, alreadyZero], NOW)).toEqual([done]);
+  expect(done).toMatchObject({ timerRunning: false, timerRemaining: 0 });
+  expect(running.timerRunning).toBe(true);
 });

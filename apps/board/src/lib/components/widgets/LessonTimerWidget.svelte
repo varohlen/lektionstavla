@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { ResizeCorner } from "$lib/board";
     import { onDestroy } from "svelte";
     import WidgetShell from "./WidgetShell.svelte";
 
@@ -17,7 +18,7 @@
         onReset: () => void;
         onSelect: () => void;
         onMoveStart: (event: PointerEvent) => void;
-        onResizeStart: (event: PointerEvent) => void;
+        onResizeStart: (event: PointerEvent, corner: ResizeCorner) => void;
         onBringForward: () => void;
         onSendBackward: () => void;
         onDelete?: () => void;
@@ -215,6 +216,7 @@
         handDragMinutes = null;
         window.removeEventListener("pointermove", handleHandPointerMove);
         window.removeEventListener("pointerup", stopHandDrag);
+        window.removeEventListener("pointercancel", stopHandDrag);
     }
 
     function startHandDrag(event: PointerEvent) {
@@ -230,6 +232,7 @@
         handDragMinutes = totalMinutes;
         window.addEventListener("pointermove", handleHandPointerMove);
         window.addEventListener("pointerup", stopHandDrag);
+        window.addEventListener("pointercancel", stopHandDrag);
     }
 
     onDestroy(() => {
@@ -352,6 +355,21 @@
                         {running ? "Paus" : "Start"}
                         </span>
                     </button>
+
+                    {#if !running && remainingSeconds !== durationMinutes * 60}
+                        <button
+                            class="dial-action dial-action--reset"
+                            type="button"
+                            aria-label="Återställ timern"
+                            title="Återställ"
+                            onclick={onReset}
+                        >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                                <path d="M3 3v5h5" />
+                            </svg>
+                        </button>
+                    {/if}
 
                     <div class="dial-readout" aria-live="polite">
                         <p class="readout-time">{totalReadout}</p>
@@ -588,6 +606,20 @@
         color: var(--lesson-red-secondary);
     }
 
+    .dial-action--reset {
+        margin-right: auto;
+        padding-inline: calc(0.62rem * var(--timer-scale));
+    }
+
+    .dial-action--reset svg {
+        width: calc(1.08rem * var(--timer-scale));
+        height: calc(1.08rem * var(--timer-scale));
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2.4;
+    }
 
     .dial-action-label {
         line-height: 1;

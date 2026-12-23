@@ -10,16 +10,4 @@ declare global {
   }
 }
 
-declare module "lucide-svelte/icons/moon.js" {
-  import type { Component } from "svelte";
-  const Moon: Component;
-  export default Moon;
-}
-
-declare module "lucide-svelte/icons/sun-medium.js" {
-  import type { Component } from "svelte";
-  const SunMedium: Component;
-  export default SunMedium;
-}
-
 export {};

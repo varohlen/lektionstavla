@@ -3,7 +3,9 @@
  * Brand palette: blue (primary), orange (warm), red (danger), green (success)
  */
 
-@import url("https://fonts.googleapis.com/css2?family=Knewave&display=swap");
+/* Served from the app itself, so no visitor data reaches a font provider. */
+@import "@fontsource/knewave/400.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
 
 :root {
   /* Brand palette */
@@ -34,6 +36,7 @@
   /* Typography */
   --font-body: "Myriad Pro", "Avenir Next", "Segoe UI", sans-serif;
   --font-display: "Knewave", "Myriad Pro", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "SFMono-Regular", "Cascadia Code", monospace;
 }
 
 body {

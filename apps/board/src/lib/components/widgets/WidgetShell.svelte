@@ -3,6 +3,7 @@
 	import { fly } from 'svelte/transition';
 	import { tooltip } from 'svooltip';
 	import 'svooltip/styles.css';
+	import type { ResizeCorner } from '$lib/board';
 
 	type Props = {
 		title: string;
@@ -21,7 +22,7 @@
 		selected?: boolean;
 		onSelect: () => void;
 		onMoveStart: (event: PointerEvent) => void;
-		onResizeStart: (event: PointerEvent) => void;
+		onResizeStart: (event: PointerEvent, corner: ResizeCorner) => void;
 		onBringForward: () => void;
 		onSendBackward: () => void;
 		onDelete?: () => void;
@@ -64,7 +65,8 @@
 	let toolbarVertical = $state<'top' | 'bottom'>('bottom');
 	let toolbarOffsetX = $state(0);
 	let toolbarHeight = $state(48);
-	let resizeCorner = $state<'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'>('bottom-right');
+	let resizeCorner = $state<ResizeCorner>('bottom-right');
+	let resizing = $state(false);
 	let pendingEditableDragCleanup: (() => void) | null = null;
 
 	const editableDragThreshold = 5;
@@ -147,7 +149,8 @@
 		event.stopPropagation();
 		event.preventDefault();
 		onSelect();
-		onResizeStart(event);
+		resizing = true;
+		onResizeStart(event, resizeCorner);
 	}
 
 	function handleSendBackward(event: MouseEvent) {
@@ -196,6 +199,9 @@
 		toolbarVertical = outsideBottom ? 'top' : 'bottom';
 		toolbarHeight = measuredToolbarHeight;
 
+		// The dragged corner must not change place under the pointer.
+		if (resizing) return;
+
 		const handleSize = 24;
 		const nearRight = x + widgetWidth + handleSize > viewportWidth;
 		const nearBottom = y + h + handleSize > viewportHeight;
@@ -206,6 +212,11 @@
 		else resizeCorner = 'bottom-right';
 	});
 </script>
+
+<svelte:window
+	onpointerup={() => (resizing = false)}
+	onpointercancel={() => (resizing = false)}
+/>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div

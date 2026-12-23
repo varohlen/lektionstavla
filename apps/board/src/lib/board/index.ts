@@ -9,6 +9,7 @@ import type {
 export type {
   BoardLibraryItemKind,
   BoardLibraryItemV1,
+  BoardSize,
   BoardThemeMode,
   PersistedBoardStateV1,
   PortableBoardDocumentV1,
@@ -24,7 +25,25 @@ export {
   saveBoardLibraryItem,
 } from "./library";
 
-export { formatTimer, getRemainingSeconds } from "./time";
+export {
+  finishExpiredCountdowns,
+  formatTimer,
+  getRemainingSeconds,
+  getStopwatchElapsed,
+  getWidgetRemainingSeconds,
+  pauseWidgetClocks,
+} from "./time";
+
+export {
+  clamp,
+  getTrelsonSectionCount,
+  projectWidget,
+  rebaseWidget,
+  resizeWidget,
+  snapToGridValue,
+  type ResizeCorner,
+  type WidgetView,
+} from "./geometry";
 
 export {
   WIDGET_CATEGORY_ORDER,
@@ -37,6 +56,7 @@ export {
 export function cloneWidgetInstance(widget: WidgetInstance): WidgetInstance {
   return {
     ...widget,
+    boardSize: widget.boardSize ? { ...widget.boardSize } : undefined,
     stopwatchLaps: widget.stopwatchLaps ? [...widget.stopwatchLaps] : undefined,
     trelsonPins: widget.trelsonPins ? { ...widget.trelsonPins } : undefined,
   };
