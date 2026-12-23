@@ -1,5 +1,7 @@
 <script lang="ts">
     import type { ResizeCorner } from "$lib/board";
+    import type { ComponentProps } from "svelte";
+    import TimerQuickPicks from "./TimerQuickPicks.svelte";
     import WidgetShell from "./WidgetShell.svelte";
 
     type Props = {
@@ -16,6 +18,8 @@
         onSetSeconds: (seconds: number) => void;
         onToggle: () => void;
         onReset: () => void;
+        onAddMinute: () => void;
+        onRunUntil: ComponentProps<typeof TimerQuickPicks>["onRunUntil"];
         onSelect: () => void;
         onMoveStart: (event: PointerEvent) => void;
         onResizeStart: (event: PointerEvent, corner: ResizeCorner) => void;
@@ -38,6 +42,8 @@
         onSetSeconds,
         onToggle,
         onReset,
+        onAddMinute,
+        onRunUntil,
         onSelect,
         onMoveStart,
         onResizeStart,
@@ -113,6 +119,14 @@
     {onSendBackward}
     {onDelete}
 >
+    {#snippet toolbarActions()}
+        <TimerQuickPicks
+            onSetMinutes={(minutes) => onSetSeconds(minutes * 60)}
+            {onAddMinute}
+            {onRunUntil}
+        />
+    {/snippet}
+
     <div class="timer-layout" class:expired style={timerStyle}>
         <div class="timer-header">
             <div class="timer-readout-shell">

@@ -7,7 +7,9 @@
         cloneWidgetInstances,
         createPortableBoardDocument,
         createPersistedBoardState,
+        defaultPreferences,
         deleteBoardLibraryItem,
+        extendCountdown,
         finishExpiredCountdowns,
         formatTimer,
         getMissingWidgetTypes,
@@ -15,12 +17,20 @@
         getStopwatchElapsed,
         getTrelsonSectionCount,
         getWidgetRemainingSeconds,
+        isCountdown,
+        isCountdownRunning,
         isPortableBoardDocumentV1,
+        loadPreferences,
         pauseWidgetClocks,
         projectWidget,
         rebaseWidget,
+        resetCountdown,
         resizeWidget,
+        runCountdownUntil,
+        savePreferences,
+        setCountdown,
         snapToGridValue,
+        toggleCountdown,
         widgetConstraints,
         listBoardLibraryItems,
         saveBoardLibraryItem,
@@ -29,12 +39,16 @@
         type BoardThemeMode,
         type PersistedBoardStateV1,
         type PortableBoardDocumentV1,
+        type Preferences,
         type ResizeCorner,
         type StoredBoardStateV1,
         type TrelsonPins,
         type WidgetInstance,
         type WidgetView,
     } from "$lib/board";
+    import { playChime, unlockAudio } from "$lib/device/chime";
+    import { startTicker } from "$lib/device/ticker";
+    import { createWakeLock } from "$lib/device/wakeLock";
     import FloatingControls from "$lib/components/FloatingControls.svelte";
     import SettingsPanel from "$lib/components/SettingsPanel.svelte";
     import AnalogClockWidget from "$lib/components/widgets/AnalogClockWidget.svelte";
@@ -190,6 +204,7 @@
     const FULLSCREEN_DOCK_HIDE_DELAY = 2400;
     let selectedWidgetId = $state<string | null>(null);
     let pointerDrag = $state<PointerDrag | null>(null);
+    let preferences = $state<Preferences>({ ...defaultPreferences });
     let boardLibraryItems = $state<BoardLibraryItemV1[]>([]);
     // Must be reactive: the autosave effect below bails out on the first run
     // (before onMount), so a plain variable would leave it without any tracked
@@ -208,6 +223,14 @@
     const hourAngle = $derived(
         ((now.getHours() % 12) + now.getMinutes() / 60) * 30,
     );
+    const clockRunning = $derived(
+        widgets.some(
+            (widget) =>
+                (isCountdown(widget) && isCountdownRunning(widget)) ||
+                (widget.type === "stopwatch" && widget.stopwatchRunning),
+        ),
+    );
+    const keepScreenOn = $derived(fullscreenActive || clockRunning);
     const activeLogo = $derived(
         theme === "dark" ? themeConfig.logos.dark : themeConfig.logos.light,
     );
@@ -855,6 +878,12 @@
         };
     });
 
+    $effect(() => {
+        const wakeLock = createWakeLock();
+        $effect(() => wakeLock.setWanted(keepScreenOn));
+        return () => wakeLock.destroy();
+    });
+
     function createInitialWidgets(
         boardWidth = INITIAL_BOARD_WIDTH,
         boardHeight = INITIAL_BOARD_HEIGHT,
@@ -920,85 +949,62 @@
         otherWidget.z = currentZ;
     }
 
-    function setDigitalTimerSeconds(id: string, totalSeconds: number) {
+    function findCountdown(id: string) {
         const widget = findWidget(id);
-        if (!widget || widget.type !== "timer") return;
-
-        const nextSeconds = Math.max(
-            0,
-            Math.min(359999, Math.floor(totalSeconds)),
-        );
-        widget.timerDuration = nextSeconds;
-        widget.timerRemaining = nextSeconds;
-        widget.timerRunning = false;
-        widget.timerEndsAt = null;
+        return isCountdown(widget) ? widget : undefined;
     }
 
-    function toggleTimer(id: string) {
-        const widget = findWidget(id);
-        if (!widget || widget.type !== "timer") return;
-
-        if (widget.timerRunning) {
-            pauseWidgetClocks(widget);
-        } else {
-            if ((widget.timerRemaining ?? 0) === 0) {
-                widget.timerRemaining = widget.timerDuration ?? 0;
-            }
-
-            now = new Date();
-            widget.timerRunning = true;
-            widget.timerEndsAt =
-                now.getTime() + (widget.timerRemaining ?? 0) * 1000;
-        }
+    function setCountdownSeconds(id: string, seconds: number) {
+        const widget = findCountdown(id);
+        if (widget) setCountdown(widget, seconds);
     }
 
-    function resetTimer(id: string) {
-        const widget = findWidget(id);
-        if (!widget || widget.type !== "timer") return;
+    function toggleCountdownWidget(id: string) {
+        const widget = findCountdown(id);
+        if (!widget) return;
 
-        widget.timerRemaining = widget.timerDuration ?? 0;
-        widget.timerRunning = false;
-        widget.timerEndsAt = null;
+        prepareSound();
+        now = new Date();
+        toggleCountdown(widget, now.getTime());
     }
 
-    function setLessonTimerDuration(id: string, minutes: number) {
-        const widget = findWidget(id);
-        if (!widget || widget.type !== "lessonTimer") return;
-
-        const nextMinutes = Math.max(0, Math.min(minutes, 120));
-        widget.lessonTimerDurationMinutes = nextMinutes;
-        widget.lessonTimerRemaining = nextMinutes * 60;
-        widget.lessonTimerRunning = false;
-        widget.lessonTimerEndsAt = null;
+    function resetCountdownWidget(id: string) {
+        const widget = findCountdown(id);
+        if (widget) resetCountdown(widget);
     }
 
-    function toggleLessonTimer(id: string) {
-        const widget = findWidget(id);
-        if (!widget || widget.type !== "lessonTimer") return;
+    function addCountdownMinute(id: string) {
+        const widget = findCountdown(id);
+        if (!widget) return;
 
-        if (widget.lessonTimerRunning) {
-            pauseWidgetClocks(widget);
-        } else {
-            if ((widget.lessonTimerRemaining ?? 0) === 0) {
-                widget.lessonTimerRemaining =
-                    (widget.lessonTimerDurationMinutes ?? 0) * 60;
-            }
-
-            now = new Date();
-            widget.lessonTimerRunning = true;
-            widget.lessonTimerEndsAt =
-                now.getTime() + (widget.lessonTimerRemaining ?? 0) * 1000;
-        }
+        prepareSound();
+        now = new Date();
+        extendCountdown(widget, 60, now.getTime());
     }
 
-    function resetLessonTimer(id: string) {
-        const widget = findWidget(id);
-        if (!widget || widget.type !== "lessonTimer") return;
+    function runCountdownWidgetUntil(id: string, time: string) {
+        const widget = findCountdown(id);
+        if (!widget) return "invalid";
 
-        widget.lessonTimerRemaining =
-            (widget.lessonTimerDurationMinutes ?? 0) * 60;
-        widget.lessonTimerRunning = false;
-        widget.lessonTimerEndsAt = null;
+        prepareSound();
+        now = new Date();
+        return runCountdownUntil(widget, time, now);
+    }
+
+    /** Must run in a click, or the browser refuses to play the sound later. */
+    function prepareSound() {
+        if (preferences.soundEnabled) unlockAudio();
+    }
+
+    function toggleSound() {
+        preferences.soundEnabled = !preferences.soundEnabled;
+        savePreferences(preferences);
+        if (preferences.soundEnabled) playChime(preferences.soundVolume);
+    }
+
+    function setSoundVolume(volume: number) {
+        preferences.soundVolume = volume;
+        savePreferences(preferences);
     }
 
     /**
@@ -1009,7 +1015,15 @@
      */
     function tickClockAndTimers() {
         now = new Date();
-        finishExpiredCountdowns(widgets, now.getTime());
+        return finishExpiredCountdowns(widgets, now.getTime());
+    }
+
+    function handleTick() {
+        const finished = tickClockAndTimers();
+
+        if (finished.length > 0 && preferences.soundEnabled) {
+            playChime(preferences.soundVolume);
+        }
     }
 
     function toggleStopwatch(id: string) {
@@ -1432,6 +1446,8 @@
     onMount(() => {
         let boardResizeObserver: ResizeObserver | null = null;
 
+        preferences = loadPreferences();
+
         if (boardElement) {
             boardSize = getBoardSize();
             const persistedState = loadPersistedBoardState(boardSize);
@@ -1469,14 +1485,19 @@
         // Catch up immediately when returning to a throttled tab instead of
         // waiting for the next interval tick.
         const handleVisibilityChange = () => {
-            if (!document.hidden) tickClockAndTimers();
+            if (!document.hidden) handleTick();
         };
 
-        const interval = window.setInterval(
-            tickClockAndTimers,
-            TICK_INTERVAL_MS,
-        );
+        const stopTicker = startTicker(handleTick, TICK_INTERVAL_MS);
 
+        // After a reload with a running timer there has been no click yet.
+        const handlePointerDown = () => {
+            if (clockRunning) prepareSound();
+        };
+
+        window.addEventListener("pointerdown", handlePointerDown, {
+            capture: true,
+        });
         window.addEventListener("pointermove", handlePointerMove);
         window.addEventListener("pointermove", handleFullscreenPointerMove);
         window.addEventListener("pointerup", stopPointerDrag);
@@ -1490,8 +1511,11 @@
 
         return () => {
             flushPersistedBoardState();
-            window.clearInterval(interval);
+            stopTicker();
             clearFullscreenDockTimeout();
+            window.removeEventListener("pointerdown", handlePointerDown, {
+                capture: true,
+            });
             window.removeEventListener("pointermove", handlePointerMove);
             window.removeEventListener("pointermove", handleFullscreenPointerMove);
             window.removeEventListener("pointerup", stopPointerDrag);
@@ -1546,6 +1570,11 @@
                 {theme}
                 {showGrid}
                 {snapToGrid}
+                soundEnabled={preferences.soundEnabled}
+                soundVolume={preferences.soundVolume}
+                onToggleSound={toggleSound}
+                onSoundVolumeChange={setSoundVolume}
+                onTestSound={() => playChime(preferences.soundVolume)}
                 libraryItems={boardLibraryItems}
                 onExportBoard={exportBoard}
                 onImportBoard={importBoard}
@@ -1676,9 +1705,12 @@
                         )}
                         running={widget.lessonTimerRunning ?? false}
                         onDurationChange={(minutes) =>
-                            setLessonTimerDuration(widget.id, minutes)}
-                        onToggle={() => toggleLessonTimer(widget.id)}
-                        onReset={() => resetLessonTimer(widget.id)}
+                            setCountdownSeconds(widget.id, minutes * 60)}
+                        onToggle={() => toggleCountdownWidget(widget.id)}
+                        onReset={() => resetCountdownWidget(widget.id)}
+                        onAddMinute={() => addCountdownMinute(widget.id)}
+                        onRunUntil={(time) =>
+                            runCountdownWidgetUntil(widget.id, time)}
                     />
                 {:else if widget.type === "timer"}
                     {@const seconds = getWidgetRemainingSeconds(
@@ -1694,9 +1726,12 @@
                             : 0}
                         running={widget.timerRunning ?? false}
                         onSetSeconds={(seconds) =>
-                            setDigitalTimerSeconds(widget.id, seconds)}
-                        onToggle={() => toggleTimer(widget.id)}
-                        onReset={() => resetTimer(widget.id)}
+                            setCountdownSeconds(widget.id, seconds)}
+                        onToggle={() => toggleCountdownWidget(widget.id)}
+                        onReset={() => resetCountdownWidget(widget.id)}
+                        onAddMinute={() => addCountdownMinute(widget.id)}
+                        onRunUntil={(time) =>
+                            runCountdownWidgetUntil(widget.id, time)}
                     />
                 {:else if widget.type === "bodyText"}
                     {#await loadBodyTextWidget() then { default: BodyTextWidget }}
