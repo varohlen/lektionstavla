@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import {
 		Board,
 		BoardLibrary,
+		createShareLink,
 		defaultPreferences,
 		enabledWidgetTypes,
 		getMissingWidgetTypes,
 		isPortableBoardDocumentV1,
+		isShareHash,
 		loadBoard,
 		loadPreferences,
+		readShareHash,
 		saveBoard,
 		savePreferences,
 		widgetDefinitions,
@@ -47,6 +51,7 @@
 	 * neither the board nor the local time, so it renders no widgets.
 	 */
 	let ready = $state(false);
+	let firstVisit = false;
 
 	const keepScreenOn = $derived(fullscreen.active || board.clockRunning);
 	const widgetMenuEntries = $derived(
@@ -142,6 +147,29 @@
 		anchor.click();
 		anchor.remove();
 		URL.revokeObjectURL(url);
+	}
+
+	/** Opens the board in the address, if someone followed a shared link. */
+	async function openSharedBoard() {
+		const { hash } = window.location;
+		if (!isShareHash(hash)) return;
+
+		const document = await readShareHash(hash);
+		// Otherwise a reload would open the shared board again, over later changes.
+		replaceState('/', {});
+
+		if (!document) {
+			window.alert('Länken är trasig. Be om en ny, eller om tavlan som fil.');
+			return;
+		}
+		const untouched = firstVisit && board.defaultLayout && !board.canUndo;
+		if (
+			!untouched &&
+			!window.confirm('Öppna den delade tavlan i stället för din? Du kan ångra efteråt.')
+		) {
+			return;
+		}
+		openBoard(document);
 	}
 
 	function resetBoard() {
@@ -251,10 +279,15 @@
 		}
 	}
 
+	// Runs after `onMount`, so the board from the last visit can be undone back to.
+	afterNavigate(() => void openSharedBoard());
+
 	onMount(() => {
 		preferences = loadPreferences();
 		measureBoard();
-		board.resume(loadBoard());
+		const stored = loadBoard();
+		firstVisit = stored === null;
+		board.resume(stored);
 		// Timers that ended while the page was closed finish without a sound.
 		board.tick();
 		ready = true;
@@ -285,6 +318,7 @@
 -->
 <svelte:window
 	onpagehide={save}
+	onhashchange={openSharedBoard}
 	onkeydowncapture={handleKeyDown}
 	onpointerdowncapture={() => {
 		if (board.clockRunning) prepareSound();
@@ -338,6 +372,7 @@
 				open={openMenu === 'boards'}
 				{library}
 				onOpenItem={openFromLibrary}
+				onShare={() => createShareLink(board.toPortable(), window.location.origin)}
 				onExport={exportBoard}
 				onImport={importBoard}
 			/>

@@ -1,3 +1,6 @@
+// Inline, since a separate file would be missing from the offline copy.
+import TickerWorker from "./ticker.worker.ts?worker&inline";
+
 /**
  * Calls `onTick` at an even pace, also while the tab is hidden. Browsers slow
  * down timers in hidden tabs to as little as once a minute, but not in workers.
@@ -14,7 +17,7 @@ export function startTicker(onTick: () => void, intervalMs: number): () => void 
   }
 
   try {
-    worker = new Worker(new URL("./ticker.worker.ts", import.meta.url), { type: "module" });
+    worker = new TickerWorker();
     worker.onmessage = () => onTick();
     worker.onerror = useInterval;
     worker.postMessage(intervalMs);

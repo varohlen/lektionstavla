@@ -72,6 +72,8 @@ export type WidgetInstance = {
   groupResult?: string[][];
   trafficLight?: TrafficLightColor;
   trafficLabels?: Record<TrafficLightColor, string>;
+  /** Where the noise meter says it is too loud, 0–100. */
+  noiseLimit?: number;
   /** Always a data URL, so an imported board cannot load anything remote. */
   imageSrc?: string;
 };

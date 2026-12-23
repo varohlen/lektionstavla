@@ -16,6 +16,7 @@
 	import LcdClockWidget from './widgets/LcdClockWidget.svelte';
 	import LessonTimerWidget from './widgets/LessonTimerWidget.svelte';
 	import LogoWidget from './widgets/LogoWidget.svelte';
+	import NoiseMeterWidget from './widgets/NoiseMeterWidget.svelte';
 	import RandomNameWidget from './widgets/RandomNameWidget.svelte';
 	import ScheduleWidget from './widgets/ScheduleWidget.svelte';
 	import StopwatchWidget from './widgets/StopwatchWidget.svelte';
@@ -203,6 +204,12 @@
 		labels={widget.trafficLabels}
 		onChange={(color) => board.setTrafficLight(id, color)}
 		onLabelChange={(color, label) => board.setTrafficLabel(id, color, label)}
+	/>
+{:else if widget.type === 'noiseMeter'}
+	<NoiseMeterWidget
+		{...shell}
+		limit={widget.noiseLimit ?? 60}
+		onLimitChange={(limit) => board.setNoiseLimit(id, limit)}
 	/>
 {:else if widget.type === 'image'}
 	<ImageWidget

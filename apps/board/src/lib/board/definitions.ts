@@ -379,6 +379,15 @@ export const widgetDefinitions: Record<WidgetType, WidgetDefinition> = {
       },
     }),
   },
+  noiseMeter: {
+    label: "Ljudmätare",
+    note: "Visar när det blir för högt i klassrummet. Ljudet spelas inte in.",
+    category: "Klass",
+    icon: `<rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />`,
+    constraints: { minW: 260, minH: 150, keepAspect: false },
+    defaultLayout: { x: 0.36, y: 0.6, w: 0.28, h: 0.26, z: 8 },
+    restore: (stored) => ({ noiseLimit: toInteger(stored.noiseLimit, 60, 10, 95) }),
+  },
   image: {
     label: "Bild",
     note: "En bild från datorn. Den sparas i webbläsaren och skickas ingenstans.",

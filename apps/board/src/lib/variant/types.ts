@@ -15,6 +15,7 @@ export type WidgetType =
   | "randomName"
   | "groups"
   | "trafficLight"
+  | "noiseMeter"
   | "image";
 
 export type WidgetReadiness = "ready" | "beta" | "prototype";
