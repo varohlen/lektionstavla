@@ -379,6 +379,9 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.4rem;
+		/* As wide as its buttons, also on a narrow widget. They wrap at the edge of the screen. */
+		width: max-content;
+		box-sizing: border-box;
 		max-width: calc(100vw - 2rem);
 		padding: 0.35rem 0.5rem;
 		border: 1px solid var(--border);
@@ -414,6 +417,8 @@
 
 	.widget-actions {
 		display: inline-flex;
+		flex-wrap: wrap;
+		min-width: 0;
 		align-items: center;
 		gap: 0.25rem;
 	}

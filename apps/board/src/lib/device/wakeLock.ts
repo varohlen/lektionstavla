@@ -27,7 +27,8 @@ export function createWakeLock() {
     }
 
     // `wanted` may have changed while waiting.
-    if (wanted ? !document.hidden && sentinel?.released : sentinel) void sync();
+    const held = sentinel !== null && !sentinel.released;
+    if (wanted ? !document.hidden && !held : sentinel) void sync();
   }
 
   function handleVisibilityChange() {
