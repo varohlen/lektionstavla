@@ -2,7 +2,8 @@
  * Besöksstatistiken. Servern räknar varje HTML-sida den svarar med, utan att spara något om besökaren.
  *
  * Tavlan har bara en sida (`/`) och inga sidbyten i webbläsaren, så servern ser varje öppning av tavlan.
- * Ingen signal från webbläsaren behövs. Sajtens namn i datasetet står i `BESOK_SAJT` i wrangler-filen,
+ * Service workern (`service-worker.ts`) hämtar alltid sidan från servern när det går, så även de öppningarna syns.
+ * Öppningar utan nät räknas inte. Ingen signal från webbläsaren behövs. Sajtens namn i datasetet står i `BESOK_SAJT` i wrangler-filen,
  * så att varje skolvariant blir en egen sajt. Modulen `besok.ts` är en kopia från repot besok: ändra den där.
  */
 import type { Handle } from "@sveltejs/kit";
