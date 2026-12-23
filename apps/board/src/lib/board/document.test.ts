@@ -1,11 +1,10 @@
 import { expect, test } from "vite-plus/test";
 import {
   cloneWidgetInstance,
-  createPersistedBoardState,
   createPortableBoardDocument,
   getMissingWidgetTypes,
   isPortableBoardDocumentV1,
-} from "./index";
+} from "./document";
 import type { WidgetInstance } from "./types";
 
 function makeWidget(overrides: Partial<WidgetInstance> = {}): WidgetInstance {
@@ -55,20 +54,6 @@ test("portable document carries board settings and copies widgets", () => {
   });
   expect(document.widgets[0]).toEqual(widget);
   expect(document.widgets[0]).not.toBe(widget);
-});
-
-test("persisted state keeps the theme alongside the portable document", () => {
-  const persisted = createPersistedBoardState({
-    theme: "light",
-    showGrid: false,
-    snapToGrid: false,
-    defaultLayout: true,
-    widgets: [],
-  });
-
-  expect(persisted.theme).toBe("light");
-  expect(persisted.board.darkMode).toBe(false);
-  expect(isPortableBoardDocumentV1(persisted)).toBe(true);
 });
 
 test("rejects payloads that are not a v1 board document", () => {

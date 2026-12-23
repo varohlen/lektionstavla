@@ -1,3 +1,7 @@
+<script module lang="ts">
+	export type DockMenu = "widgets" | "boards" | "settings";
+</script>
+
 <script lang="ts">
 	import { fly } from "svelte/transition";
 
@@ -5,22 +9,26 @@
 
 	type Props = {
 		theme: Theme;
-		addMenuOpen: boolean;
-		settingsOpen: boolean;
+		openMenu: DockMenu | null;
+		canUndo: boolean;
+		canRedo: boolean;
 		fullscreenActive: boolean;
-		onToggleAddMenu: () => void;
-		onToggleSettings: () => void;
+		onToggleMenu: (menu: DockMenu) => void;
+		onUndo: () => void;
+		onRedo: () => void;
 		onToggleFullscreen: () => void;
 		onToggleTheme: () => void;
 	};
 
 	let {
 		theme,
-		addMenuOpen,
-		settingsOpen,
+		openMenu,
+		canUndo,
+		canRedo,
 		fullscreenActive,
-		onToggleAddMenu,
-		onToggleSettings,
+		onToggleMenu,
+		onUndo,
+		onRedo,
 		onToggleFullscreen,
 		onToggleTheme
 	}: Props = $props();
@@ -28,11 +36,12 @@
 
 <div class="dock" transition:fly={{ y: 12, duration: 180 }}>
 	<button
-		class:active={addMenuOpen}
+		class:active={openMenu === "widgets"}
 		class="dock-button"
 		type="button"
 		aria-label="Lägg till widget"
-		onclick={onToggleAddMenu}
+		aria-expanded={openMenu === "widgets"}
+		onclick={() => onToggleMenu("widgets")}
 	>
 		<svg viewBox="0 0 24 24" aria-hidden="true">
 			<path d="M12 5v14M5 12h14" />
@@ -40,10 +49,51 @@
 		<span class="dock-label">Widgets</span>
 	</button>
 
+	<button
+		class:active={openMenu === "boards"}
+		class="dock-button"
+		type="button"
+		aria-label="Sparade tavlor"
+		aria-expanded={openMenu === "boards"}
+		onclick={() => onToggleMenu("boards")}
+	>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+		</svg>
+		<span class="dock-label">Tavlor</span>
+	</button>
+
 	<span class="dock-divider"></span>
 
 	<button
-		class="dock-button theme-button"
+		class="dock-button dock-button--icon"
+		type="button"
+		aria-label="Ångra"
+		title="Ångra (Ctrl+Z)"
+		disabled={!canUndo}
+		onclick={onUndo}
+	>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
+		</svg>
+	</button>
+	<button
+		class="dock-button dock-button--icon"
+		type="button"
+		aria-label="Gör om"
+		title="Gör om (Ctrl+Skift+Z)"
+		disabled={!canRedo}
+		onclick={onRedo}
+	>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />
+		</svg>
+	</button>
+
+	<span class="dock-divider"></span>
+
+	<button
+		class="dock-button dock-button--icon"
 		type="button"
 		aria-label={theme === "light" ? "Byt till mörkt tema" : "Byt till ljust tema"}
 		onclick={onToggleTheme}
@@ -65,11 +115,12 @@
 	<span class="dock-divider"></span>
 
 	<button
-		class:active={settingsOpen}
+		class:active={openMenu === "settings"}
 		class="dock-button"
 		type="button"
-		aria-label="Tavla"
-		onclick={onToggleSettings}
+		aria-label="Inställningar"
+		aria-expanded={openMenu === "settings"}
+		onclick={() => onToggleMenu("settings")}
 	>
 		<svg viewBox="0 0 24 24" aria-hidden="true">
 			<path
@@ -77,7 +128,7 @@
 			/>
 			<circle cx="12" cy="12" r="2.7" />
 		</svg>
-		<span class="dock-label">Tavla</span>
+		<span class="dock-label">Inställningar</span>
 	</button>
 
 	<span class="dock-divider"></span>
@@ -141,7 +192,12 @@
 		transition: background 120ms ease, color 120ms ease, border-color 120ms ease, transform 80ms ease;
 	}
 
-	.dock-button:hover {
+	.dock-button:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+
+	.dock-button:hover:not(:disabled) {
 		background: color-mix(in srgb, var(--text) 5%, transparent);
 		color: var(--text);
 	}
@@ -171,8 +227,19 @@
 		line-height: 1;
 	}
 
-	.theme-button {
+	.dock-button--icon {
 		padding: 0.5rem 0.55rem;
+	}
+
+	/* The icons are enough where the names do not fit. */
+	@media (max-width: 44rem) {
+		.dock-label {
+			display: none;
+		}
+
+		.dock-button {
+			padding: 0.5rem;
+		}
 	}
 
 	.theme-icon {

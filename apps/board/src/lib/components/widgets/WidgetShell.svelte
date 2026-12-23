@@ -14,6 +14,8 @@
 		z: number;
 		chrome?: boolean;
 		fitContentWidth?: boolean;
+		/** Gives the contents the height of the widget instead of their own. */
+		fillHeight?: boolean;
 		allowBodyOverflow?: boolean;
 		dragFromEditable?: boolean;
 		background?: string;
@@ -41,6 +43,7 @@
 		z,
 		chrome = true,
 		fitContentWidth = false,
+		fillHeight = false,
 		allowBodyOverflow = false,
 		dragFromEditable = false,
 		background,
@@ -223,6 +226,7 @@
 	bind:this={widgetElement}
 	class:frameless={!chrome}
 	class:selected
+	class:fill-height={fillHeight}
 	class="widget"
 	style={`${
 		fitContentWidth ? "" : `width:${w}px;`
@@ -363,6 +367,10 @@
 		border-radius: 0.75rem;
 	}
 
+	.widget.fill-height {
+		grid-template-rows: minmax(0, 1fr);
+	}
+
 	.widget-toolbar {
 		position: absolute;
 		left: var(--toolbar-offset-x, 0);
@@ -474,6 +482,11 @@
 		height: 100%;
 		overflow: hidden;
 		border-radius: inherit;
+	}
+
+	/* The corners of the widget would cut off text and buttons inside its padding. */
+	.widget.fill-height:not(.frameless) > .widget-body {
+		border-radius: 0.4rem;
 	}
 
 	.widget-body.allow-overflow {

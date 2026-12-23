@@ -17,6 +17,13 @@ export type TrelsonPins = {
 
 export type BoardSize = { width: number; height: number };
 
+export type ScheduleRow = { time: string; text: string };
+
+export const TRAFFIC_LIGHT_COLORS = ["red", "yellow", "green"] as const;
+export type TrafficLightColor = (typeof TRAFFIC_LIGHT_COLORS)[number];
+
+export type GroupMode = "count" | "size";
+
 export type WidgetInstance = {
   id: string;
   type: WidgetType;
@@ -54,6 +61,19 @@ export type WidgetInstance = {
   stopwatchLaps?: number[];
   qrValue?: string;
   trelsonPins?: TrelsonPins;
+  scheduleRows?: ScheduleRow[];
+  /** One name per line. Used by `randomName` and `groups`. */
+  nameList?: string;
+  pickerCurrent?: string;
+  /** Names left in this round. Missing until the first name is drawn. */
+  pickerRemaining?: string[];
+  groupMode?: GroupMode;
+  groupNumber?: number;
+  groupResult?: string[][];
+  trafficLight?: TrafficLightColor;
+  trafficLabels?: Record<TrafficLightColor, string>;
+  /** Always a data URL, so an imported board cannot load anything remote. */
+  imageSrc?: string;
 };
 
 export type PortableBoardDocumentV1 = {
@@ -73,6 +93,8 @@ export type PortableBoardDocumentV1 = {
 
 export type PersistedBoardStateV1 = PortableBoardDocumentV1 & {
   theme: BoardThemeMode;
+  /** Board in the library that this one was opened from or saved as. */
+  libraryId?: string | null;
 };
 
 /**

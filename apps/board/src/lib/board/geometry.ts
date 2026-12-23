@@ -3,8 +3,8 @@ import {
   getTrelsonWidthFromHeight,
   TRELSON_EDIT_SECTION_COUNT,
 } from "../components/widgets/trelsonMetrics";
+import { widgetDefinitions } from "./definitions";
 import type { BoardSize, WidgetInstance } from "./types";
-import { widgetConstraints } from "./widgets";
 
 /**
  * Placement of widgets on boards of different sizes.
@@ -50,7 +50,7 @@ export function getTrelsonSectionCount(widget: WidgetInstance, selected: boolean
 
 function getScale(widget: WidgetInstance, board: BoardSize) {
   const from = widget.boardSize ?? board;
-  const { minW, minH, autoWidth } = widgetConstraints[widget.type];
+  const { minW, minH, autoWidth } = widgetDefinitions[widget.type].constraints;
   const fit = Math.min(board.width / from.width, board.height / from.height);
 
   // The width of auto-width widgets follows their text, so only height counts.
@@ -134,7 +134,7 @@ export function resizeWidget(input: {
   snap: boolean;
 }): WidgetView {
   const { widget, start, corner, board } = input;
-  const constraints = widgetConstraints[widget.type];
+  const constraints = widgetDefinitions[widget.type].constraints;
   const left = corner.endsWith("left");
   const top = corner.startsWith("top");
   // Positive means the widget grows, whichever corner is being dragged. The

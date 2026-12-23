@@ -49,10 +49,12 @@ vp test run         # tester utan bevakningsläge
 apps/
   board/
     AGENTS.md                 # lokala Vite+-instruktioner
-    src/routes/+page.svelte    # tavlans interaktion och tillstånd
+    src/routes/+page.svelte    # kopplar ihop tavlan med webbläsaren: lagring, ljud, tangenter, menyer
     src/routes/matte/          # omdirigeringar till matematik.nu
-    src/lib/board/             # dokumentformat, lagring, tid och widgetmått
+    src/lib/board/             # tavlans tillstånd (board.svelte.ts), widgettyper (definitions.ts), lagring, tid, mått
+    src/lib/components/BoardWidget.svelte  # väljer komponent för varje widgettyp
     src/lib/components/widgets/
+    src/lib/device/            # ljud, skärmlås, helskärm, klocktakt, bildinläsning
     src/lib/variant/           # widgetutbud och startlayout
     src/themes/               # default och partille-gymnasium
     wrangler*.jsonc            # en Worker-konfiguration per skolvariant
@@ -65,11 +67,17 @@ apps/
 ## Arbetsflöde och gotchas
 
 - `THEME` väljs vid bygge, inte i webbläsaren. `svelte.config.js` kopplar `$theme` till temamappen; utan miljövariabel används `default`.
-- Teman styr profil och utseende. Widgetutbud och startlayout kommer separat från `src/lib/variant/core.ts` och `default.ts`.
+- Teman styr profil och utseende. Widgetutbud och startlayout kommer från `src/lib/board/definitions.ts` via `src/lib/variant/core.ts`, och `default.ts` kan ändra dem för en variant.
+- Ny widgettyp: lägg till den i `WidgetType` (`src/lib/variant/types.ts`), dess fält i `WidgetInstance` (`src/lib/board/types.ts`), en post i `definitions.ts` och en gren i `BoardWidget.svelte`. `restore` i posten måste tåla vad som helst, eftersom tavlor kan komma från en fil. Testerna i `restore.test.ts` prövar varje typ automatiskt.
+- Tavlan ändras bara genom metoderna i `Board` (`src/lib/board/board.svelte.ts`). Det som går att ångra anropar `#record` före ändringen. Det som lektionen gör med en widget (startade klockor, dragna namn, trafikljusets färg) ångras inte: nya sådana fält ska in i `LIVE_FIELDS` i `history.ts`.
+- En sparad tavla förblir kopplad via `libraryId`, så att den går att spara igen. En mall öppnas som en okopplad kopia.
+- Bilder krymps och sparas som data-URL:er i tavlan. localStorage rymmer runt fem miljoner tecken; när det tar slut visas en varning. Bilder från andra adresser tillåts inte.
+- Elevnamn finns bara i tavlan i webbläsaren. Skicka eller logga dem aldrig.
+- Låt inte mallen skriva ut `value` i ett `contenteditable`-element: Svelte skriver då om texten vid varje tangent och markören hoppar till början.
 - Aktiv tavla lagras i localStorage under `lektionstavla.board.v1`. Bibliotekets tavlor och mallar ligger i IndexedDB `lektionstavla-library`. Bevara kompatibiliteten med dokumentformatet `version: 1` och äldre lagrade tavelflaggor på toppnivå.
 - Widgetarnas mått gäller den tavelstorlek som står i widgetens `boardSize`. Det som visas räknas om till aktuell skärm i `src/lib/board/geometry.ts`. Skriv bara nya mått via `rebaseWidget`, så att ett litet fönster inte förstör layouten. Äldre widgetar utan `boardSize` tolkas som aktuell skärms pixlar.
 - Igångsatta timers sparas som sluttid och räknas fram vid visning. Skriv inte tillbaka återstående tid varje sekund: då sparas tavlan varje sekund. Omladdning fortsätter klockorna, medan bibliotek och export sparar dem pausade.
-- `src/lib/device/` rymmer ljud, skärmlås och takten för klockorna. Takten kommer från en worker, eftersom webbläsaren bromsar timers i dolda flikar. Ljudet måste låsas upp i ett klick (`prepareSound`).
+- Takten för klockorna kommer från en worker, eftersom webbläsaren bromsar timers i dolda flikar. Ljudet måste låsas upp i ett klick (`prepareSound`).
 - Ljudval ligger i localStorage `lektionstavla.settings.v1`, inte i tavlan, så att de inte följer med vid export.
 - Brödtext- och QR-widgetarna laddas först när de behövs, eftersom Tiptap och QR-kodaren är störst i bygget. Importera dem inte statiskt.
 - Typsnitten kommer från `@fontsource`-paket och serveras av appen. Hämta inte typsnitt från Google.
