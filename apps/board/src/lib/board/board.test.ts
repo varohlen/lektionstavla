@@ -114,6 +114,50 @@ describe("undo", () => {
     expect(board).toMatchObject({ theme: "light", libraryId: "annan-tavla" });
   });
 
+  it("does not draw names from a list that was undone", () => {
+    const board = createBoard();
+    const id = add(board, "randomName");
+    board.setNameList(id, "Alva\nBilal");
+    board.drawName(id);
+    const drawn = board.find(id)?.pickerCurrent;
+    vi.advanceTimersByTime(5000);
+    board.setNameList(id, "Cecilia\nDavid");
+    board.drawName(id);
+
+    board.undo();
+    expect(board.find(id)?.pickerCurrent).toBe(drawn);
+    board.drawName(id);
+    expect(["Alva", "Bilal"]).toContain(board.find(id)?.pickerCurrent);
+
+    board.redo();
+    board.drawName(id);
+    expect(["Cecilia", "David"]).toContain(board.find(id)?.pickerCurrent);
+  });
+
+  it("does not show groups from a list that was undone", () => {
+    const board = createBoard();
+    const id = add(board, "groups");
+    board.setNameList(id, "Alva\nBilal");
+    vi.advanceTimersByTime(5000);
+    board.setNameList(id, "Cecilia\nDavid");
+    board.makeGroups(id);
+
+    board.undo();
+    expect(board.find(id)?.groupResult?.flat() ?? []).toEqual([]);
+  });
+
+  it("keeps drawn names when something else is undone", () => {
+    const board = createBoard();
+    const id = add(board, "randomName");
+    board.setNameList(id, "Alva\nBilal");
+    dragBy(board, id, 40, 40);
+    board.drawName(id);
+    const drawn = board.find(id)?.pickerCurrent;
+
+    board.undo();
+    expect(board.find(id)?.pickerCurrent).toBe(drawn);
+  });
+
   it("can undo clearing the board", () => {
     const board = createBoard();
     const id = add(board, "analog");

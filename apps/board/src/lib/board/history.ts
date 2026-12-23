@@ -17,10 +17,14 @@ const LIVE_FIELDS = [
   "stopwatchAccumulated",
   "stopwatchRunning",
   "stopwatchLaps",
+  "trafficLight",
+] as const satisfies (keyof WidgetInstance)[];
+
+/** Live as well, but made from the names, so only valid for the same list. */
+const LIVE_NAME_FIELDS = [
   "pickerCurrent",
   "pickerRemaining",
   "groupResult",
-  "trafficLight",
 ] as const satisfies (keyof WidgetInstance)[];
 
 export function keepLiveFields(widgets: WidgetInstance[], current: WidgetInstance[]) {
@@ -30,10 +34,10 @@ export function keepLiveFields(widgets: WidgetInstance[], current: WidgetInstanc
     const live = currentById.get(widget.id);
     if (live?.type !== widget.type) return widget;
 
-    return {
-      ...widget,
-      ...Object.fromEntries(LIVE_FIELDS.map((field) => [field, live[field]])),
-    };
+    const fields =
+      live.nameList === widget.nameList ? [...LIVE_FIELDS, ...LIVE_NAME_FIELDS] : LIVE_FIELDS;
+
+    return { ...widget, ...Object.fromEntries(fields.map((field) => [field, live[field]])) };
   });
 }
 
