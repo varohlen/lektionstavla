@@ -27,13 +27,15 @@
 </script>
 
 <div class="quick-picks" role="group" aria-label="Snabbval">
-	{#each minuteChoices as minutes}
-		<button type="button" aria-label={`Ställ på ${minutes} minuter`} onclick={() => onSetMinutes(minutes)}>
-			{minutes}
-		</button>
-	{/each}
-	<button type="button" aria-label="Lägg till en minut" onclick={onAddMinute}>+1</button>
-	<span class="unit">min</span>
+	<span class="minutes">
+		{#each minuteChoices as minutes}
+			<button type="button" aria-label={`Ställ på ${minutes} minuter`} onclick={() => onSetMinutes(minutes)}>
+				{minutes}
+			</button>
+		{/each}
+		<button type="button" aria-label="Lägg till en minut" onclick={onAddMinute}>+1</button>
+		<span class="unit">min</span>
+	</span>
 
 	<form onsubmit={handleSubmit}>
 		<label>
@@ -54,6 +56,7 @@
 
 <style>
 	.quick-picks,
+	.minutes,
 	form,
 	label {
 		display: inline-flex;
@@ -62,9 +65,13 @@
 		white-space: nowrap;
 	}
 
+	.quick-picks {
+		flex-wrap: wrap;
+		column-gap: 0.6rem;
+	}
+
 	form {
 		position: relative;
-		margin-left: 0.35rem;
 	}
 
 	button,
