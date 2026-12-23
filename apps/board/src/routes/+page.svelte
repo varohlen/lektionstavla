@@ -51,6 +51,7 @@
 	 * neither the board nor the local time, so it renders no widgets.
 	 */
 	let ready = $state(false);
+	let firstVisit = false;
 
 	const keepScreenOn = $derived(fullscreen.active || board.clockRunning);
 	const widgetMenuEntries = $derived(
@@ -161,8 +162,9 @@
 			window.alert('Länken är trasig. Be om en ny, eller om tavlan som fil.');
 			return;
 		}
+		const untouched = firstVisit && board.defaultLayout && !board.canUndo;
 		if (
-			!board.defaultLayout &&
+			!untouched &&
 			!window.confirm('Öppna den delade tavlan i stället för din? Du kan ångra efteråt.')
 		) {
 			return;
@@ -283,7 +285,9 @@
 	onMount(() => {
 		preferences = loadPreferences();
 		measureBoard();
-		board.resume(loadBoard());
+		const stored = loadBoard();
+		firstVisit = stored === null;
+		board.resume(stored);
 		// Timers that ended while the page was closed finish without a sound.
 		board.tick();
 		ready = true;

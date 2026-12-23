@@ -76,6 +76,12 @@ describe("share link", () => {
     await expect(createShareLink(board.toPortable(), ORIGIN)).rejects.toThrow(LinkTooLongError);
   });
 
+  it("refuses a board that the link could not open, however short the link", async () => {
+    const board = createBoard();
+    board.setText(add(board, "bodyText"), "a".repeat(2_000_001));
+    await expect(createShareLink(board.toPortable(), ORIGIN)).rejects.toThrow(LinkTooLongError);
+  });
+
   it.each(["#tavla=", "#tavla=%%%", "#tavla=AAAA", "#annat", ""])("ignores %j", async (hash) => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await readShareHash(hash)).toBeNull();
