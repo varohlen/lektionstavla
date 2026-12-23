@@ -63,3 +63,22 @@ test("the noise meter explains when the microphone is blocked", async ({ page })
 
   await expect(page.getByRole("alert")).toContainText("Tillåt den i adressfältet");
 });
+
+test("the microphone is let go when the sound cannot be measured", async ({ page }) => {
+  await page.addInitScript(() => {
+    const { stream } = new AudioContext().createMediaStreamDestination();
+    Object.assign(window, { room: { tracks: stream.getTracks() } });
+    navigator.mediaDevices.getUserMedia = () => Promise.resolve(stream);
+    AudioContext.prototype.createAnalyser = () => {
+      throw new Error("No audio");
+    };
+  });
+  await openBoard(page, [widget("noiseMeter")]);
+  await page.getByRole("button", { name: "Starta mikrofonen" }).click();
+
+  await expect(page.getByRole("alert")).toHaveText("Det gick inte att starta mikrofonen.");
+  const states = await page.evaluate(() =>
+    (window as unknown as FakeRoom).room.tracks.map((track) => track.readyState),
+  );
+  expect(states).toEqual(["ended"]);
+});

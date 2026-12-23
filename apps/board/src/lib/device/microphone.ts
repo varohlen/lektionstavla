@@ -17,20 +17,29 @@ export async function startMicrophone(
     // These even out the volume, which is what should be measured.
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
   });
-  const context = new AudioContext();
-  const analyser = context.createAnalyser();
-  const samples = new Float32Array(analyser.fftSize);
-  context.createMediaStreamSource(stream).connect(analyser);
-
-  const interval = setInterval(() => {
-    analyser.getFloatTimeDomainData(samples);
-    onLevel(getNoiseLevel(samples));
-  }, INTERVAL_MS);
+  let context: AudioContext | undefined;
+  let interval: ReturnType<typeof setInterval> | undefined;
 
   function stop() {
     clearInterval(interval);
     for (const track of stream.getTracks()) track.stop();
-    if (context.state !== "closed") void context.close();
+    if (context && context.state !== "closed") void context.close();
+  }
+
+  try {
+    context = new AudioContext();
+    const analyser = context.createAnalyser();
+    const samples = new Float32Array(analyser.fftSize);
+    context.createMediaStreamSource(stream).connect(analyser);
+
+    interval = setInterval(() => {
+      analyser.getFloatTimeDomainData(samples);
+      onLevel(getNoiseLevel(samples));
+    }, INTERVAL_MS);
+  } catch (error) {
+    // Nobody else can turn the microphone off again.
+    stop();
+    throw error;
   }
 
   stream.getAudioTracks()[0]?.addEventListener("ended", () => {
