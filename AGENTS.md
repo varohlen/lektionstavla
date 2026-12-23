@@ -78,6 +78,7 @@ apps/
 - En sparad tavla förblir kopplad via `libraryId`, så att den går att spara igen. En mall öppnas som en okopplad kopia.
 - Bilder krymps och sparas som data-URL:er i tavlan. localStorage rymmer runt fem miljoner tecken; när det tar slut visas en varning. Bilder från andra adresser tillåts inte.
 - Elevnamn finns bara i tavlan i webbläsaren. Skicka eller logga dem aldrig.
+- Ljudmätaren (`src/lib/device/microphone.ts`) mäter bara styrkan. Spela inte in, spara eller skicka ljud. Mikrofonen är alltid av efter omladdning.
 - En delad tavla ligger packad i länken efter `#` (`src/lib/board/share.ts`). Den delen skickar webbläsaren aldrig till servern. Namnlistor, bilder och Trelson-koder tas bort i `removeSensitive`: ett nytt fält som kan vara känsligt ska dit.
 - Låt inte mallen skriva ut `value` i ett `contenteditable`-element: Svelte skriver då om texten vid varje tangent och markören hoppar till början.
 - Aktiv tavla lagras i localStorage under `lektionstavla.board.v1`. Bibliotekets tavlor och mallar ligger i IndexedDB `lektionstavla-library`. Bevara kompatibiliteten med dokumentformatet `version: 1` och äldre lagrade tavelflaggor på toppnivå.

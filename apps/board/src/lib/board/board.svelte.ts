@@ -528,6 +528,10 @@ export class Board {
     });
   }
 
+  setNoiseLimit(id: string, limit: number) {
+    this.#edit(id, "limit", (widget) => (widget.noiseLimit = limit));
+  }
+
   /** Sets the picture and gives the widget its proportions. */
   setImage(id: string, src: string, proportions: number) {
     this.#edit(id, null, (widget) => {
