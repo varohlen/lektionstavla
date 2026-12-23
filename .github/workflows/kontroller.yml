@@ -1,0 +1,77 @@
+name: Kontroller
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Astro och Wrangler skickar annars användningsstatistik.
+  ASTRO_TELEMETRY_DISABLED: "1"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  kod:
+    name: Kod och enhetstester
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter board check
+      - run: pnpm --filter board exec vp check
+      - run: pnpm --filter board exec vp test run
+
+  tavla:
+    name: Tavlan i webbläsare (${{ matrix.tema }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        tema: [default, partille-gymnasium]
+    env:
+      THEME: ${{ matrix.tema }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter board build
+      - run: pnpm --filter board exec playwright install --with-deps --only-shell chromium
+      - run: pnpm --filter board test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: spar-${{ matrix.tema }}
+          path: apps/board/test-results
+          retention-days: 7
+
+  landning:
+    name: Landningssidan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:landing
