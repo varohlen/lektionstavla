@@ -243,7 +243,7 @@
                 <span>{running ? "Paus" : "Start"}</span>
             </button>
 
-            <button class="action-button action-button-secondary" type="button" onclick={onReset}>
+            <button class="action-button" type="button" onclick={onReset}>
                 Återställ
             </button>
         </div>
@@ -252,7 +252,6 @@
 
 <style>
     .timer-layout {
-        --timer-scale: 1;
         --widget-scale: var(--timer-scale);
         --timer-orange-base: color-mix(in srgb, var(--brand-warm-400) 30%, white);
         --timer-orange-primary: var(--brand-warm-500);
@@ -388,9 +387,6 @@
     .editor-arrow {
         width: var(--timer-digit-column);
         height: calc(1.02rem * var(--timer-scale));
-    }
-
-    .editor-arrow {
         justify-self: center;
         border: none;
         padding: 0;

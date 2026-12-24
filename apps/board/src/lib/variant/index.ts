@@ -46,13 +46,5 @@ function mergeConfig() {
 
 const config = mergeConfig();
 
-export { config, coreConfig, overrides };
-export type {
-  AppVariantConfig,
-  AppVariantOverrides,
-  VariantWidgetConfig,
-  VariantWidgetOverride,
-  WidgetDefaultLayout,
-  WidgetReadiness,
-  WidgetType,
-} from "./types";
+export { config };
+export type { WidgetType } from "./types";

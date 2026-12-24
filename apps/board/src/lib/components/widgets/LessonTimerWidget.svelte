@@ -35,7 +35,6 @@
     };
 
     type DialTick = {
-        index: number;
         x1: number;
         y1: number;
         x2: number;
@@ -77,7 +76,6 @@
     const MINOR_TICK_INNER_RADIUS = 31.8;
     const MAJOR_TICK_INNER_RADIUS = 29.2;
     const SECTOR_RADIUS = 27.6;
-    const HAND_LENGTH = 24;
 
     function polarToCartesian(radius: number, angleDeg: number) {
         const angleRad = (angleDeg * Math.PI) / 180;
@@ -126,7 +124,6 @@
         );
 
         return {
-            index,
             x1: outer.x,
             y1: outer.y,
             x2: inner.x,
@@ -398,7 +395,6 @@
     .lesson-timer-layout {
         width: 100%;
         height: 100%;
-        --timer-scale: 1;
         --widget-scale: var(--timer-scale);
         --lesson-red-base: var(--brand-danger-300);
         --lesson-red-primary: var(--brand-danger-600);
@@ -570,6 +566,13 @@
         align-items: center;
         justify-content: flex-end;
         min-width: calc(4.8rem * var(--timer-scale));
+        padding: calc(0.48rem * var(--timer-scale))
+            calc(0.8rem * var(--timer-scale));
+        border: 1px solid var(--dial-pill-border);
+        border-radius: 999px;
+        background: var(--dial-pill-surface);
+        box-shadow: 0 0.35rem 1rem var(--dial-pill-shadow);
+        backdrop-filter: blur(12px);
     }
 
     .readout-time {
@@ -652,15 +655,4 @@
         0%, 100% { opacity: 1; }
         50% { opacity: 0.3; }
     }
-
-    .dial-readout {
-        padding: calc(0.48rem * var(--timer-scale))
-            calc(0.8rem * var(--timer-scale));
-        border: 1px solid var(--dial-pill-border);
-        border-radius: 999px;
-        background: var(--dial-pill-surface);
-        box-shadow: 0 0.35rem 1rem var(--dial-pill-shadow);
-        backdrop-filter: blur(12px);
-    }
-
 </style>

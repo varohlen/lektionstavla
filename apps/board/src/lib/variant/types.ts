@@ -1,3 +1,5 @@
+import type { TrelsonPins } from "../board/types";
+
 export type WidgetType =
   | "logo"
   | "date"
@@ -19,13 +21,6 @@ export type WidgetType =
   | "image";
 
 export type WidgetReadiness = "ready" | "beta" | "prototype";
-
-export type VariantTrelsonPins = {
-  start: string;
-  resume: string;
-  submit: string;
-  close: string;
-};
 
 export type WidgetDefaultLayout = {
   x: number;
@@ -49,7 +44,7 @@ export type VariantWidgetConfig = {
     timerDuration?: number;
     lessonTimerDurationMinutes?: number;
     qrValue?: string;
-    trelsonPins?: VariantTrelsonPins;
+    trelsonPins?: TrelsonPins;
   };
 };
 

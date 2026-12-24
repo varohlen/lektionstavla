@@ -1,8 +1,4 @@
-import type {
-  BodyTextFontVariant,
-  TextWidgetBackgroundVariant,
-  TextWidgetColorVariant,
-} from "../theme";
+import type { TextWidgetBackgroundVariant, TextWidgetColorVariant } from "../theme";
 import { TEXT_WIDGET_FONT_VARIANTS } from "../theme";
 import type { WidgetType } from "../variant";
 import {
@@ -432,10 +428,6 @@ export class Board {
       const index = TEXT_WIDGET_FONT_VARIANTS.indexOf(widget.textFont!);
       widget.textFont = TEXT_WIDGET_FONT_VARIANTS[(index + 1) % TEXT_WIDGET_FONT_VARIANTS.length];
     });
-  }
-
-  setBodyTextFont(id: string, font: BodyTextFontVariant) {
-    this.#edit(id, null, (widget) => (widget.bodyTextFont = font));
   }
 
   setTextBackground(id: string, background: TextWidgetBackgroundVariant) {
