@@ -45,7 +45,7 @@ Före varje commit kör `apps/board/.vite-hooks/pre-commit` `vp staged`, som for
 
 - Board: Svelte 5 med runes, SvelteKit 2, TypeScript och Cloudflare-adapter.
 - Board använder Vite+; workspace-katalogen ersätter `vite` och `vitest` med Vite+-paket. Testerna importerar från `vite-plus/test`.
-- Landing: Astro 6 med Svelte-integration och Tailwind CSS 4 via Vite-plugin.
+- Landing: Astro 6 och Tailwind CSS 4 via Vite-plugin.
 - Brödtextwidgeten använder Tiptap; QR-koder skapas med `qrcode`.
 
 ## Struktur
@@ -65,6 +65,7 @@ apps/
     wrangler*.jsonc            # en Worker-konfiguration per skolvariant
   landing/
     src/pages/                # startsida och /updates
+    src/components/           # sidhuvudet som sidorna delar
     src/content/uppdateringar/ # Markdown med title och date i frontmatter
     src/content.config.ts     # schema för uppdateringarna
 ```
@@ -72,7 +73,7 @@ apps/
 ## Arbetsflöde och gotchas
 
 - `THEME` väljs vid bygge, inte i webbläsaren. `svelte.config.js` kopplar `$theme` till temamappen; utan miljövariabel används `default`.
-- Teman styr profil och utseende. Widgetutbud och startlayout kommer från `src/lib/board/definitions.ts` via `src/lib/variant/core.ts`, och `default.ts` kan ändra dem för en variant.
+- Teman styr profil och utseende. Widgetutbud och startlayout kommer från `src/lib/board/definitions.ts` via `src/lib/variant/core.ts`. Ändringar i `default.ts` gäller alla byggen, eftersom bara temat byts med `THEME`.
 - Ny widgettyp: lägg till den i `WidgetType` (`src/lib/variant/types.ts`), dess fält i `WidgetInstance` (`src/lib/board/types.ts`), en post i `definitions.ts` och en gren i `BoardWidget.svelte`. `restore` i posten måste tåla vad som helst, eftersom tavlor kan komma från en fil. Testerna i `restore.test.ts` prövar varje typ automatiskt. Lägg också till den i `widgetGroups` på landningssidan (`apps/landing/src/pages/index.astro`).
 - Tavlan ändras bara genom metoderna i `Board` (`src/lib/board/board.svelte.ts`). Det som går att ångra anropar `#record` före ändringen. Det som lektionen gör med en widget (startade klockor, dragna namn, trafikljusets färg) ångras inte: nya sådana fält ska in i `LIVE_FIELDS` i `history.ts`, eller i `LIVE_NAME_FIELDS` om de bygger på namnlistan.
 - En sparad tavla förblir kopplad via `libraryId`, så att den går att spara igen. En mall öppnas som en okopplad kopia.
@@ -93,7 +94,7 @@ apps/
 - Deploy-kommandon körs från `apps/board`. `vp run deploy` kör bara Wrangler och kräver ett föregående `vp build`.
 - En sammanslagning till `main` driftsätter båda tavlorna och landningssidan automatiskt via Cloudflare. Cloudflares byggen för tavlan (Workers Builds) har hittills blivit röda på andra grenar än `main`; det säger inget om koden.
 - `vp run deploy:partille` bygger med `THEME=partille-gymnasium` och deployar med `wrangler.partille.jsonc`. Båda varianterna använder samma byggkatalog `.svelte-kit/cloudflare`; bygg rätt tema inför varje deploy.
-- Landing saknar deploy-, check- och testskript i `package.json`; dess README är Astro-startmallens dokumentation.
+- Landing saknar deploy-, check- och testskript i `package.json`.
 
 ## Besöksstatistik
 
