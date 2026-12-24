@@ -252,14 +252,4 @@
 	.theme-icon--dark {
 		transform: rotate(-30deg);
 	}
-
-	.theme-icon svg {
-		width: 1.1rem;
-		height: 1.1rem;
-		fill: none;
-		stroke: currentColor;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-		stroke-width: 1.8;
-	}
 </style>

@@ -297,7 +297,6 @@
 	editable={true}
 	multiline={true}
 	ariaLabel="Redigera rubrik"
-	className={font === 'display' ? 'display-font' : ''}
 	onMeasure={onMeasure}
 	onInput={onValueChange}
 	{onSelect}

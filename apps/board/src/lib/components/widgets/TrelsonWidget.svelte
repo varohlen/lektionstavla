@@ -1,14 +1,7 @@
 <script lang="ts">
-	import type { ResizeCorner } from "$lib/board";
+	import type { ResizeCorner, TrelsonPins } from "$lib/board";
 	import WidgetShell from "./WidgetShell.svelte";
 	import { getTrelsonSectionGap, getTrelsonSectionHeight } from "./trelsonMetrics";
-
-	type TrelsonPins = {
-		start: string;
-		resume: string;
-		submit: string;
-		close: string;
-	};
 
 	type Props = {
 		x: number;
@@ -99,7 +92,7 @@
 
 		{#each visibleRows as row}
 			{#if selected}
-				<label class="trelson-section pin-row pin-row--edit">
+				<label class="trelson-section pin-row--edit">
 					<span class="pin-label">{row.label}</span>
 					<input
 						class="pin-input"
@@ -114,7 +107,7 @@
 					/>
 				</label>
 			{:else}
-				<div class="trelson-section pin-row pin-row--read">
+				<div class="trelson-section pin-row--read">
 					<span class="pin-label">{row.label}</span>
 					<strong class="pin-value">{pins[row.key]}</strong>
 				</div>
@@ -226,10 +219,6 @@
 		color: white;
 	}
 
-	.pin-row {
-		gap: 0.25rem;
-	}
-
 	.pin-row--edit {
 		grid-template-columns: minmax(var(--trelson-edit-label-min), 0.9fr) minmax(0, 1.4fr);
 		align-items: center;
@@ -239,9 +228,7 @@
 	.pin-row--read {
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		align-content: center;
 		gap: clamp(0.75rem, 1.2vw, 1.4rem);
-		background: var(--trelson-read-surface);
 		border-color: color-mix(in srgb, var(--trelson-plum) 12%, transparent);
 		box-shadow: inset 0 1px 0 color-mix(in srgb, white 55%, transparent);
 	}

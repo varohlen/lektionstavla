@@ -25,7 +25,6 @@
 		borderRadius?: string;
 		editable?: boolean;
 		ariaLabel?: string;
-		className?: string;
 		multiline?: boolean;
 		toolbarActions?: import('svelte').Snippet<
 			[{ horizontal: 'left' | 'right'; vertical: 'top' | 'bottom' }]
@@ -62,7 +61,6 @@
 		borderRadius = '0px',
 		editable = false,
 		ariaLabel = title,
-		className = '',
 		multiline = false,
 		toolbarActions,
 		onSelect,
@@ -163,7 +161,7 @@
 >
 	<div
 		bind:this={contentElement}
-		class={`intrinsic-text ${className}`.trim()}
+		class="intrinsic-text"
 		class:multiline
 		contenteditable={editable ? 'true' : undefined}
 		role={editable ? 'textbox' : undefined}

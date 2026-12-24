@@ -14,12 +14,19 @@ describe("every widget type", () => {
   });
 
   it.each(enabledWidgetTypes)("%s survives broken fields", (type) => {
-    const fields = Object.keys(createWidget(type, board, { id: "a" }));
+    const fresh = createWidget(type, board, { id: "a" });
+    const fields = Object.keys(fresh);
+    // Fields without a start value may be filled in or not.
+    const required = Object.entries(fresh).filter(([, value]) => value !== undefined);
+    const getKind = (value: unknown) => (Array.isArray(value) ? "array" : typeof value);
     const { minW } = widgetDefinitions[type].constraints;
 
     for (const broken of [null, 7, "x", {}, [null, 7], -1]) {
       const stored = Object.fromEntries(fields.map((field) => [field, broken]));
       const widget = restore({ ...stored, type });
+      for (const [field, value] of required) {
+        expect(getKind(widget[field as keyof WidgetInstance]), field).toBe(getKind(value));
+      }
       expect(widget.w).toBeGreaterThanOrEqual(minW);
       expect(widget.h).toBeGreaterThan(20);
       expect(widget.x + widget.w).toBeLessThanOrEqual(board.width);
