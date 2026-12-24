@@ -199,14 +199,13 @@
 		openPicker = openPicker === kind ? null : kind;
 	}
 
-	function handlePickerButtonPointerDown(event: PointerEvent, kind: Exclude<OpenPicker, null>) {
-		event.stopPropagation();
-		togglePicker(kind);
-	}
-
 	function closePickers() {
 		openPicker = null;
 	}
+
+	$effect(() => {
+		if (!selected) closePickers();
+	});
 
 	function handleDocumentPointerDown(event: PointerEvent) {
 		const target = event.target;
@@ -275,7 +274,8 @@
 	}
 </script>
 
-<svelte:document onpointerdown={handleDocumentPointerDown} />
+<!-- Captured, since the widgets stop the event from reaching the document. -->
+<svelte:document onpointerdowncapture={handleDocumentPointerDown} />
 
 <IntrinsicTextWidgetBase
 	title="Rubrik"
@@ -317,7 +317,7 @@
 				aria-expanded={openPicker === 'style'}
 				aria-label={`Öppna stilinställningar för rubriken. Bakgrund ${currentBackgroundLabel}, textfärg ${currentColorLabel}, typsnitt ${currentFontLabel}.`}
 				title="Stil"
-				onpointerdown={(event) => handlePickerButtonPointerDown(event, 'style')}
+				onclick={() => togglePicker('style')}
 			>
 				<span aria-hidden="true" class="style-menu-button__label">
 					<span class="style-menu-icon">Aa</span>
