@@ -99,13 +99,12 @@
 	/>
 {:else if widget.type === 'timer'}
 	{@const seconds = getWidgetRemainingSeconds(widget, now.getTime())}
-	{@const duration = widget.timerDuration ?? 0}
 	<TimerWidget
 		{...shell}
 		{...countdown}
 		{seconds}
 		label={formatTimer(seconds)}
-		progress={duration > 0 ? seconds / duration : 0}
+		durationSeconds={widget.timerDuration ?? 0}
 		running={widget.timerRunning ?? false}
 		onSetSeconds={(seconds) => board.setCountdown(id, seconds)}
 	/>

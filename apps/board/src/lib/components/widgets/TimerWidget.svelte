@@ -13,7 +13,7 @@
         selected: boolean;
         seconds: number;
         label: string;
-        progress: number;
+        durationSeconds: number;
         running: boolean;
         onSetSeconds: (seconds: number) => void;
         onToggle: () => void;
@@ -37,7 +37,7 @@
         selected,
         seconds,
         label,
-        progress,
+        durationSeconds,
         running,
         onSetSeconds,
         onToggle,
@@ -55,8 +55,9 @@
     const widgetScale = $derived(Math.max(0.72, Math.min(w / 420, h / 210)));
     const timerStyle = $derived(`--timer-scale:${widgetScale};`);
     const editMode = $derived(selected && !running);
+    const progress = $derived(durationSeconds > 0 ? seconds / durationSeconds : 0);
     let expiredAcknowledged = $state(false);
-    const isAtZero = $derived(!running && seconds === 0 && progress === 0);
+    const isAtZero = $derived(!running && seconds === 0 && durationSeconds > 0);
     const expired = $derived(isAtZero && !expiredAcknowledged);
 
     $effect(() => {
