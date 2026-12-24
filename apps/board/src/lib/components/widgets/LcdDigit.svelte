@@ -46,13 +46,13 @@
 </script>
 
 <svg viewBox="4 0 11 18" class="lcd-digit {activeClass}">
-	<path class="seg" id="tl" d={paths.tl} />
-	<path class="seg" id="tr" d={paths.tr} />
-	<path class="seg" id="bl" d={paths.bl} />
-	<path class="seg" id="br" d={paths.br} />
-	<path class="seg" id="vt" d={paths.vt} />
-	<path class="seg" id="vm" d={paths.vm} />
-	<path class="seg" id="vb" d={paths.vb} />
+	<path class="seg seg-tl" d={paths.tl} />
+	<path class="seg seg-tr" d={paths.tr} />
+	<path class="seg seg-bl" d={paths.bl} />
+	<path class="seg seg-br" d={paths.br} />
+	<path class="seg seg-vt" d={paths.vt} />
+	<path class="seg seg-vm" d={paths.vm} />
+	<path class="seg seg-vb" d={paths.vb} />
 </svg>
 
 <style>
@@ -70,8 +70,8 @@
 		vector-effect: non-scaling-stroke;
 	}
 
-	.tl #tl, .tr #tr, .bl #bl, .br #br,
-	.vt #vt, .vm #vm, .vb #vb {
+	.tl .seg-tl, .tr .seg-tr, .bl .seg-bl, .br .seg-br,
+	.vt .seg-vt, .vm .seg-vm, .vb .seg-vb {
 		fill: var(--lcd-segment-active, #2a3a2e);
 		stroke: var(--lcd-segment-stroke, #1e2e22);
 	}

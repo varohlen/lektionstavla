@@ -259,12 +259,13 @@ export class Board {
   moveLayer(id: string, direction: "forward" | "backward") {
     const ordered = this.ordered;
     const index = ordered.findIndex((widget) => widget.id === id);
-    const other = ordered[direction === "forward" ? index + 1 : index - 1];
-    if (index === -1 || !other) return;
+    const target = direction === "forward" ? index + 1 : index - 1;
+    if (index === -1 || !ordered[target]) return;
 
     this.#record();
-    const widget = ordered[index];
-    [widget.z, other.z] = [other.z, widget.z];
+    [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+    // Numbered again, since widgets from a file can share a layer.
+    ordered.forEach((widget, position) => (widget.z = position + 1));
   }
 
   startDrag(event: PointerEvent, id: string, corner?: ResizeCorner) {

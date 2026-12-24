@@ -217,6 +217,18 @@ describe("widgets", () => {
     expect(board.ordered.at(-2)?.id).toBe(upper);
   });
 
+  it("moves a widget past another in the same layer", () => {
+    const board = createBoard();
+    const flags = { showGrid: false, snapToGrid: false, defaultLayout: false };
+    const widgets = ["text-1", "text-2"].map((id) => ({ id, type: "text", z: 1 }));
+    board.open({ version: 1, board: flags, widgets } as never);
+
+    board.moveLayer("text-1", "forward");
+    expect(board.ordered.map((widget) => widget.id)).toEqual(["text-2", "text-1"]);
+    board.moveLayer("text-1", "backward");
+    expect(board.ordered.map((widget) => widget.id)).toEqual(["text-1", "text-2"]);
+  });
+
   it("gives a picture its proportions and keeps it on the board", () => {
     const board = createBoard();
     const id = add(board, "image");
