@@ -91,6 +91,9 @@
 	let colorPickerElement = $state<HTMLDivElement | null>(null);
 	let backgroundPickerElement = $state<HTMLDivElement | null>(null);
 	let activePaletteElement = $state<HTMLDivElement | null>(null);
+	/** A finger has just selected the widget, and its click may not have arrived yet. */
+	let selectingTap = $state(false);
+	let selectingTapTimeout: ReturnType<typeof setTimeout> | undefined;
 	const resolvedColorCache = new Map<string, string>();
 
 	const fontSizes = ['12px', '14px', '16px', '20px', '24px', '32px'];
@@ -303,8 +306,24 @@
 	}
 
 	onDestroy(() => {
+		clearTimeout(selectingTapTimeout);
 		editor?.destroy();
 	});
+
+	// With touch, the browser clicks only when the finger is lifted, at whatever is there by
+	// then. The toolbar pushes the text down, so it must wait or it would take the click.
+	function handleContentPointerDown(event: PointerEvent) {
+		if (event.pointerType === 'mouse' || (selected && !selectingTap)) return;
+		clearTimeout(selectingTapTimeout);
+		selectingTap = true;
+	}
+
+	/** Long enough for the click, and for the second tap of a double tap. */
+	function handlePointerEnd() {
+		if (!selectingTap) return;
+		clearTimeout(selectingTapTimeout);
+		selectingTapTimeout = setTimeout(() => (selectingTap = false), 400);
+	}
 
 	// Changes from outside, such as undo. What is typed here is already shown, and
 	// setting it again would move the cursor.
@@ -516,6 +535,7 @@
 
 <!-- Captured, since the widgets stop the event from reaching the document. -->
 <svelte:document onpointerdowncapture={handleDocumentPointerDown} />
+<svelte:window onpointerup={handlePointerEnd} onpointercancel={handlePointerEnd} />
 
 <WidgetShell
 	title="Brödtext"
@@ -537,8 +557,9 @@
 	{onSendBackward}
 	{onDelete}
 >
-	<div class="body-text-container">
-		{#if selected && !resizing && editor}
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div class="body-text-container" onpointerdown={handleContentPointerDown}>
+		{#if selected && !selectingTap && !resizing && editor}
 			<div class="formatting-toolbar">
 				<select
 					class="fmt-select fmt-select-block"

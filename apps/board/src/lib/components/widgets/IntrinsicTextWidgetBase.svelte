@@ -96,6 +96,19 @@
 		return text.replace(/\s+/g, ' ').trim();
 	}
 
+	/** The cursor stays where it was, since the browser keeps it while a button has focus. */
+	export function focusText({ selectAll = false } = {}) {
+		if (!contentElement) return;
+		// Text below the edge of the screen must not scroll the board.
+		contentElement.focus({ preventScroll: true });
+		if (selectAll) window.getSelection()?.selectAllChildren(contentElement);
+	}
+
+	/** The key that chose a colour may still be held down when the text gets focus. */
+	function handleKeyDown(event: KeyboardEvent) {
+		if (event.key === 'Enter' && event.repeat) event.preventDefault();
+	}
+
 	function syncWidth() {
 		if (!contentElement) return;
 		const rect = contentElement.getBoundingClientRect();
@@ -168,6 +181,7 @@
 		aria-label={ariaLabel}
 		spellcheck={editable ? 'false' : undefined}
 		style={textStyle}
+		onkeydown={handleKeyDown}
 		oninput={handleInput}
 		onblur={handleBlur}
 	></div>

@@ -67,6 +67,8 @@
 		onValueChange
 	}: Props = $props();
 
+	const PLACEHOLDER = 'Skriv rubrik';
+
 	type OpenPicker = 'style' | null;
 	type PaletteColor = {
 		name: string;
@@ -75,6 +77,7 @@
 
 	let openPicker = $state<OpenPicker>(null);
 	let stylePickerElement = $state<HTMLDivElement | null>(null);
+	let textBase = $state<IntrinsicTextWidgetBase | null>(null);
 	const resolvedColorCache = new Map<string, string>();
 
 	const textFontFamily = $derived(
@@ -203,6 +206,12 @@
 		openPicker = null;
 	}
 
+	/** Back to the text, since Backspace outside it removes the widget. */
+	function closePickersAndFocusText() {
+		textBase?.focusText({ selectAll: value === PLACEHOLDER });
+		closePickers();
+	}
+
 	$effect(() => {
 		if (!selected) closePickers();
 	});
@@ -224,7 +233,7 @@
 	function handleBackgroundPaletteSelect(selection: { color: string | null }) {
 		if (selection.color === null) {
 			onBackgroundSelect('none');
-			closePickers();
+			closePickersAndFocusText();
 			return;
 		}
 
@@ -238,7 +247,7 @@
 			onBackgroundSelect(nextBackground);
 		}
 
-		closePickers();
+		closePickersAndFocusText();
 	}
 
 	function handleColorPaletteSelect(selection: { color: string | null }) {
@@ -260,13 +269,13 @@
 			onColorSelect(nextColor);
 		}
 
-		closePickers();
+		closePickersAndFocusText();
 	}
 
 	function handleBlur(nextValue: string, element: HTMLDivElement) {
 		if (!nextValue) {
-			element.textContent = 'Skriv rubrik';
-			onValueChange('Skriv rubrik');
+			element.textContent = PLACEHOLDER;
+			onValueChange(PLACEHOLDER);
 			return;
 		}
 
@@ -278,6 +287,7 @@
 <svelte:document onpointerdowncapture={handleDocumentPointerDown} />
 
 <IntrinsicTextWidgetBase
+	bind:this={textBase}
 	title="Rubrik"
 	{x}
 	{y}
