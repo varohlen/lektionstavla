@@ -149,6 +149,80 @@ for (const [style, size] of [
   });
 }
 
+/** The browser tells the editor about a moved cursor a few milliseconds later. Nobody types that fast. */
+const cursorSettles = (page: Page) => page.waitForTimeout(50);
+
+for (const [name, format] of [
+  ["a size of its own", (page: Page) => page.getByTitle("Textstorlek").selectOption("32px")],
+  ["the style of the menu", (page: Page) => page.getByTitle("Texttyp").selectOption("h3")],
+] as const) {
+  test(`the line after a heading with ${name} is ordinary text in the same font`, async ({
+    page,
+  }) => {
+    await openBoard(page, [bodyText("<h2>Agenda</h2><p>Sist</p>")]);
+    const text = page.locator(".body-text-editor");
+    await text.locator("h2").click();
+    await text.locator("h2").selectText();
+    await page.getByTitle("Typsnitt", { exact: true }).selectOption("sans");
+    await format(page);
+    await cursorSettles(page);
+    await page.keyboard.press("End");
+    await cursorSettles(page);
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Ny rad");
+
+    const line = text.locator("p", { hasText: "Ny rad" });
+    await expect(line).toBeVisible();
+    expect(await getTextSize(line)).toBe("16px");
+    await expect(line.locator("strong")).toHaveCount(0);
+    await expect(page.getByTitle("Textstorlek")).toHaveValue("16px");
+    await expect(page.getByTitle("Typsnitt", { exact: true })).toHaveValue("sans");
+  });
+}
+
+test("Enter in the middle of a heading keeps its size on both lines", async ({ page }) => {
+  await openBoard(page, [
+    bodyText('<h2><span style="font-size: 32px">Agenda</span></h2><p>Sist</p>'),
+  ]);
+  const headings = page.locator(".body-text-editor h2");
+  await headings.click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await cursorSettles(page);
+  await page.keyboard.press("Enter");
+
+  await expect(headings).toHaveText(["A", "genda"]);
+  expect(await getTextSize(headings.first())).toBe("32px");
+  expect(await getTextSize(headings.last())).toBe("32px");
+});
+
+for (const [type, textValue] of [
+  ["bodyText", "<p>Hej</p>"],
+  ["text", "Hej"],
+] as const) {
+  for (const [direction, z] of [
+    ["framåt", 1],
+    ["bakåt", 3],
+  ] as const) {
+    test(`typing continues in ${type} after it is moved ${direction}`, async ({ page }) => {
+      const fields = { x: 450, y: 250, w: 600, h: 200, scaleH: 80, z, textValue };
+      await openBoard(page, [widget("timer", { x: 50, y: 50, z: 2 }), widget(type, fields)]);
+      const widgets = page.locator(".widget");
+      const moved = widgets.filter({ has: page.locator('[contenteditable="true"]') });
+      await page.getByText("Hej").click();
+      await page.keyboard.press("End");
+      await page.getByRole("button", { name: new RegExp(`^Flytta .* ${direction}$`) }).click();
+      await expect(moved).toHaveCSS("z-index", direction === "framåt" ? "2" : "1");
+      await page.keyboard.press("Backspace");
+
+      await expect(widgets).toHaveCount(2);
+      const editable = moved.locator('[contenteditable="true"]');
+      await expect(editable).toHaveText("He");
+      await expect(editable).toBeFocused();
+    });
+  }
+}
+
 for (const [name, choose] of [
   ["the mouse", (button: Locator) => button.click()],
   ["the keyboard", (button: Locator) => button.press("Enter")],
