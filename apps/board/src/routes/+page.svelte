@@ -159,10 +159,10 @@
 		if (!isShareHash(hash)) return;
 
 		const document = await readShareHash(hash);
-		// Otherwise a reload would open the shared board again, over later changes.
-		replaceState('/', {});
 		// It may drop a wrong link to a saved board, which undo would otherwise bring back.
 		await libraryLoaded;
+		// Otherwise a reload would open the shared board again, over later changes.
+		replaceState('/', {});
 
 		if (!document) {
 			window.alert('Länken är trasig. Be om en ny, eller om tavlan som fil.');
@@ -281,6 +281,8 @@
 			library.dropWrongLink();
 		} catch (error) {
 			console.warn('Failed to load board library', error);
+			// The link cannot be checked, and a wrong one could replace a saved board.
+			board.libraryId = null;
 		}
 	}
 

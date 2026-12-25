@@ -179,3 +179,43 @@ test("undoing a shared link does not bring back the wrong link to a saved board"
   await expect(page.getByText("Original")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Spara ändringar" })).toHaveCount(0);
 });
+
+test("a wrong link does not survive when the library cannot be read at first", async ({ page }) => {
+  await openBoard(page, [heading]);
+  await saveAs(page, "Ma 7B");
+  await linkStartLayout(page);
+  await page.addInitScript(() => {
+    const getAll = Reflect.get(IDBObjectStore.prototype, "getAll") as () => IDBRequest<unknown[]>;
+    IDBObjectStore.prototype.getAll = () => {
+      IDBObjectStore.prototype.getAll = getAll;
+      throw new Error("Tillfälligt fel");
+    };
+  });
+  await page.reload();
+  // Reads the library again.
+  await saveAs(page, "Mall", "Spara som mall");
+  await page.getByLabel("Sparade tavlor").click();
+
+  await expect(page.locator("button.open", { hasText: "Ma 7B" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Spara ändringar" })).toHaveCount(0);
+});
+
+test("a shared link stays in the address until it can be opened", async ({ page }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openBoard(page, [heading]);
+  await page.getByLabel("Sparade tavlor").click();
+  await page.getByText("Kopiera länk till tavlan").click();
+  await expect(page.locator(".message")).toHaveText("Länken är kopierad.");
+  await page.evaluate(async () => {
+    history.replaceState(null, "", await navigator.clipboard.readText());
+  });
+  // The library never answers.
+  await page.addInitScript(() => {
+    IDBObjectStore.prototype.getAll = () => ({}) as IDBRequest<unknown[]>;
+  });
+  await page.reload();
+  await expect(page.locator(".widget")).toHaveCount(1);
+
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).hash).toContain("#tavla=");
+});
