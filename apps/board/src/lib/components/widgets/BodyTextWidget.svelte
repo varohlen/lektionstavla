@@ -91,6 +91,9 @@
 	let colorPickerElement = $state<HTMLDivElement | null>(null);
 	let backgroundPickerElement = $state<HTMLDivElement | null>(null);
 	let activePaletteElement = $state<HTMLDivElement | null>(null);
+	/** A finger has selected the widget, but the click that follows has not arrived yet. */
+	let selectingTap = $state(false);
+	let selectingTapTimeout: ReturnType<typeof setTimeout> | undefined;
 	const resolvedColorCache = new Map<string, string>();
 
 	const fontSizes = ['12px', '14px', '16px', '20px', '24px', '32px'];
@@ -303,8 +306,29 @@
 	}
 
 	onDestroy(() => {
+		clearTimeout(selectingTapTimeout);
 		editor?.destroy();
 	});
+
+	// With touch, the browser clicks only when the finger is lifted, at whatever is there by
+	// then. The toolbar pushes the text down, so it must wait or it would take the click.
+	function handleContentPointerDown(event: PointerEvent) {
+		if (selected || event.pointerType === 'mouse') return;
+		clearTimeout(selectingTapTimeout);
+		selectingTap = true;
+	}
+
+	function endSelectingTap() {
+		clearTimeout(selectingTapTimeout);
+		selectingTap = false;
+	}
+
+	/** A long press or a swipe gives no click. */
+	function handlePointerUp() {
+		if (!selectingTap) return;
+		clearTimeout(selectingTapTimeout);
+		selectingTapTimeout = setTimeout(endSelectingTap, 500);
+	}
 
 	// Changes from outside, such as undo. What is typed here is already shown, and
 	// setting it again would move the cursor.
@@ -516,6 +540,11 @@
 
 <!-- Captured, since the widgets stop the event from reaching the document. -->
 <svelte:document onpointerdowncapture={handleDocumentPointerDown} />
+<svelte:window
+	onclick={endSelectingTap}
+	onpointerup={handlePointerUp}
+	onpointercancel={endSelectingTap}
+/>
 
 <WidgetShell
 	title="Brödtext"
@@ -537,8 +566,9 @@
 	{onSendBackward}
 	{onDelete}
 >
-	<div class="body-text-container">
-		{#if selected && !resizing && editor}
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div class="body-text-container" onpointerdown={handleContentPointerDown}>
+		{#if selected && !selectingTap && !resizing && editor}
 			<div class="formatting-toolbar">
 				<select
 					class="fmt-select fmt-select-block"

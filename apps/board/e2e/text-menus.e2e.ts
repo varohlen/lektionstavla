@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { expect, openBoard, test, widget } from "./board";
 
 const heading = widget("text", { textValue: "Rubrik", w: 300, h: 80, scaleH: 80 });
@@ -105,4 +106,68 @@ test("the same template can be chosen again", async ({ page }) => {
 
   await expect(page.locator(".body-text-editor h2")).toHaveText("Agenda");
   await expect(page.getByTitle("Infoga mall")).toHaveValue("");
+});
+
+for (const [name, choose] of [
+  ["the mouse", (button: Locator) => button.click()],
+  ["the keyboard", (button: Locator) => button.press("Enter")],
+] as const) {
+  test(`typing continues in the heading after a colour is chosen with ${name}`, async ({
+    page,
+  }) => {
+    await openBoard(page, [heading]);
+    const text = page.getByRole("textbox", { name: "Redigera rubrik" });
+    const chooseColour = async (colour: string) => {
+      await choose(page.getByRole("button", { name: "Öppna stilinställningar" }));
+      const menu = page.getByRole("dialog", { name: "Stilinställningar" });
+      await choose(menu.locator("section", { hasText: colour }).getByRole("button").last());
+    };
+    await text.click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+
+    await chooseColour("Textfärg");
+    await page.keyboard.press("Backspace");
+    await expect(text).toHaveText("Rubrk");
+
+    await chooseColour("Bakgrund");
+    await page.keyboard.press("Backspace");
+    await expect(text).toHaveText("Rubk");
+  });
+}
+
+test.describe("with touch", () => {
+  test.use({ hasTouch: true });
+
+  const paragraph = `<p>${"Ett ord till. ".repeat(40)}</p>`;
+
+  // Where the toolbar shows up: the font menu, the colour button and the list button.
+  for (const x of [200, 380, 460]) {
+    test(`the first tap on body text reaches the text, ${x} px in`, async ({ page }) => {
+      await openBoard(page, [bodyText(paragraph)]);
+      const editor = page.locator(".body-text-editor");
+      await editor.tap({ position: { x, y: 15 } });
+
+      await expect(page.getByTitle("Typsnitt", { exact: true })).toBeVisible();
+      await expect(editor).toBeFocused();
+      await expect(editor.locator("li")).toHaveCount(0);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Välj textfärg" }).tap();
+      await expect(page.getByRole("dialog", { name: "Välj textfärg" })).toBeVisible();
+    });
+  }
+
+  test("the body text toolbar shows after a swipe, which gives no click", async ({ page }) => {
+    await openBoard(page, [bodyText(paragraph)]);
+    const { x, y } = (await page.locator(".body-text-editor").boundingBox())!;
+    const touch = await page.context().newCDPSession(page);
+    const touchPoints = [{ x: x + 200, y: y + 15 }];
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints });
+    touchPoints[0].x += 60;
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+    await expect(page.getByTitle("Typsnitt", { exact: true })).toBeVisible();
+  });
 });

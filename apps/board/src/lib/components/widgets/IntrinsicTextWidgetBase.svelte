@@ -96,6 +96,11 @@
 		return text.replace(/\s+/g, ' ').trim();
 	}
 
+	/** The cursor stays where it was, since the browser keeps it while a button has focus. */
+	export function focusText() {
+		contentElement?.focus();
+	}
+
 	function syncWidth() {
 		if (!contentElement) return;
 		const rect = contentElement.getBoundingClientRect();
