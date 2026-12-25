@@ -86,7 +86,6 @@
 	let isTaskList = $state(false);
 	let currentFontSize = $state('16px');
 	let currentBlockStyle = $state<'paragraph' | 'h2' | 'h3'>('paragraph');
-	let currentPreset = $state('');
 	let currentFont = $state<BodyTextFontVariant>('sans');
 	let openPicker = $state<'color' | 'background' | null>(null);
 	let colorPickerElement = $state<HTMLDivElement | null>(null);
@@ -362,23 +361,14 @@
 
 	function setFontSize(event: Event) {
 		const size = (event.target as HTMLSelectElement).value;
-		if (size === '16px') {
-			editor?.chain().focus().unsetFontSize().run();
-		} else {
-			editor?.chain().focus().setFontSize(size).run();
-		}
+		editor?.chain().focus().setFontSize(size).run();
 	}
 
 	function setFontFamily(event: Event) {
 		const nextFont = (event.target as HTMLSelectElement).value as BodyTextFontVariant;
 		if (!editor || !fontFamilies[nextFont]) return;
 
-		if (nextFont === font) {
-			editor.chain().focus().unsetFontFamily().run();
-		} else {
-			editor.chain().focus().setFontFamily(fontFamilies[nextFont]).run();
-		}
-
+		editor.chain().focus().setFontFamily(fontFamilies[nextFont]).run();
 		updateToolbarState(editor);
 	}
 
@@ -470,16 +460,14 @@
 		openPicker = openPicker === kind ? null : kind;
 	}
 
-	function handlePickerButtonPointerDown(event: PointerEvent, kind: 'color' | 'background') {
-		event.preventDefault();
-		event.stopPropagation();
-		togglePicker(kind);
-	}
-
 	function closePicker() {
 		openPicker = null;
 		activePaletteElement = null;
 	}
+
+	$effect(() => {
+		if (!selected) closePicker();
+	});
 
 	function handleDocumentPointerDown(event: PointerEvent) {
 		if (!openPicker) return;
@@ -493,19 +481,27 @@
 		closePicker();
 	}
 
+	/** Back to the text at once, since Backspace outside it removes the widget. `commands.focus` waits. */
+	function closePickerAndFocusText() {
+		editor?.view.focus();
+		closePicker();
+	}
+
 	function setTextColor(variant: TextWidgetColorVariant) {
 		onColorSelect(variant);
-		closePicker();
+		closePickerAndFocusText();
 	}
 
 	function setTextBackground(variant: TextWidgetBackgroundVariant) {
 		onBackgroundSelect(variant);
-		closePicker();
+		closePickerAndFocusText();
 	}
 
 	function applyPreset(event: Event) {
-		const preset = (event.target as HTMLSelectElement).value as keyof typeof presetContent | '';
-		currentPreset = '';
+		const select = event.target as HTMLSelectElement;
+		const preset = select.value as keyof typeof presetContent | '';
+		// Back to "Mall…", so that the same template can be chosen again.
+		select.value = '';
 		if (!editor || !preset) return;
 
 		const hasContent = editor.getText().trim().length > 0;
@@ -518,7 +514,8 @@
 	}
 </script>
 
-<svelte:document onpointerdown={handleDocumentPointerDown} />
+<!-- Captured, since the widgets stop the event from reaching the document. -->
+<svelte:document onpointerdowncapture={handleDocumentPointerDown} />
 
 <WidgetShell
 	title="Brödtext"
@@ -590,7 +587,8 @@
 						title={`Textfärg: ${colorLabels[color]}`}
 						aria-expanded={openPicker === 'color'}
 						aria-label={`Välj textfärg. Nuvarande färg är ${colorLabels[color]}.`}
-						onpointerdown={(event) => handlePickerButtonPointerDown(event, 'color')}
+						onpointerdown={(event) => event.preventDefault()}
+						onclick={() => togglePicker('color')}
 					>
 						<span class="fmt-color-icon" aria-hidden="true">A</span>
 					</button>
@@ -634,7 +632,8 @@
 						title={`Bakgrund: ${backgroundLabels[background]}`}
 						aria-expanded={openPicker === 'background'}
 						aria-label={`Välj bakgrundsfärg. Nuvarande bakgrund är ${backgroundLabels[background]}.`}
-						onpointerdown={(event) => handlePickerButtonPointerDown(event, 'background')}
+						onpointerdown={(event) => event.preventDefault()}
+						onclick={() => togglePicker('background')}
 					>
 						<span
 							class="fmt-background-icon"
@@ -733,7 +732,6 @@
 				</select>
 				<select
 					class="fmt-select fmt-select-preset"
-					value={currentPreset}
 					onchange={applyPreset}
 					title="Infoga mall"
 				>

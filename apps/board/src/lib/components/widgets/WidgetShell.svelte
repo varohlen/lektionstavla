@@ -428,7 +428,7 @@
 		}
 	}
 
-	.toolbar-button {
+	:global(.toolbar-button) {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -444,17 +444,17 @@
 		animation: toolbar-btn-in 200ms ease both;
 	}
 
-	.toolbar-button:hover {
+	:global(.toolbar-button:hover) {
 		background: color-mix(in srgb, var(--brand-primary-500) 14%, var(--surface-soft));
 		border-color: color-mix(in srgb, var(--brand-primary-500) 30%, var(--border));
 		color: var(--text);
 	}
 
-	.toolbar-button:active {
+	:global(.toolbar-button:active) {
 		transform: scale(0.92);
 	}
 
-	.toolbar-button svg {
+	:global(.toolbar-button svg) {
 		width: 0.9rem;
 		height: 0.9rem;
 		fill: none;
