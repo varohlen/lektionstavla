@@ -481,16 +481,20 @@
 		closePicker();
 	}
 
+	/** Back to the text at once, since Backspace outside it removes the widget. `commands.focus` waits. */
+	function closePickerAndFocusText() {
+		editor?.view.focus();
+		closePicker();
+	}
+
 	function setTextColor(variant: TextWidgetColorVariant) {
 		onColorSelect(variant);
-		closePicker();
-		editor?.commands.focus();
+		closePickerAndFocusText();
 	}
 
 	function setTextBackground(variant: TextWidgetBackgroundVariant) {
 		onBackgroundSelect(variant);
-		closePicker();
-		editor?.commands.focus();
+		closePickerAndFocusText();
 	}
 
 	function applyPreset(event: Event) {
