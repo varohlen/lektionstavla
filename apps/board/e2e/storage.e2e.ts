@@ -114,12 +114,8 @@ test("an empty board can be saved and opened again", async ({ page }) => {
   }
 });
 
-test("a start layout that an older version linked to a saved board cannot replace it", async ({
-  page,
-}) => {
-  await openBoard(page, [heading]);
-  await saveAs(page, "Ma 7B");
-  // What the older version stored when an emptied board was reloaded.
+/** Stores what the older version did when an emptied board was reloaded. Runs at the next load. */
+async function linkStartLayout(page: Page) {
   await page.addInitScript(() => {
     const key = "lektionstavla.board.v1";
     const stored = JSON.parse(localStorage.getItem(key)!);
@@ -127,6 +123,14 @@ test("a start layout that an older version linked to a saved board cannot replac
     stored.widgets = [{ id: "date-1", type: "date" }];
     localStorage.setItem(key, JSON.stringify(stored));
   });
+}
+
+test("a start layout that an older version linked to a saved board cannot replace it", async ({
+  page,
+}) => {
+  await openBoard(page, [heading]);
+  await saveAs(page, "Ma 7B");
+  await linkStartLayout(page);
   await page.reload();
   await page.getByLabel("Sparade tavlor").click();
 
@@ -134,4 +138,44 @@ test("a start layout that an older version linked to a saved board cannot replac
   await expect(page.getByRole("button", { name: "Spara ändringar" })).toHaveCount(0);
   await page.locator("button.open", { hasText: "Ma 7B" }).click();
   await expect(page.locator(".widget")).toHaveText("Original");
+});
+
+test("undoing a shared link does not bring back the wrong link to a saved board", async ({
+  page,
+}) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openBoard(page, [heading]);
+  await saveAs(page, "Ma 7B");
+  await page.getByLabel("Sparade tavlor").click();
+  await page.getByText("Kopiera länk till tavlan").click();
+  await expect(page.locator(".message")).toHaveText("Länken är kopierad.");
+  // In the address, but not followed until the page is loaded again.
+  await page.evaluate(async () => {
+    history.replaceState(null, "", await navigator.clipboard.readText());
+  });
+
+  await linkStartLayout(page);
+  // The library is read slower than the link.
+  await page.addInitScript(() => {
+    const getAll = Reflect.get(IDBObjectStore.prototype, "getAll") as () => IDBRequest<unknown[]>;
+    IDBObjectStore.prototype.getAll = function () {
+      const request = getAll.call(this);
+      const late = { result: [] as unknown[], onsuccess: () => {} };
+      request.onsuccess = () =>
+        setTimeout(() => {
+          late.result = request.result;
+          late.onsuccess();
+        }, 500);
+      return late as unknown as IDBRequest<unknown[]>;
+    };
+  });
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.reload();
+  await expect(page.locator(".widget")).toHaveText("Original");
+  await page.getByLabel("Sparade tavlor").click();
+  await expect(page.locator("button.open", { hasText: "Ma 7B" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Ångra" }).click();
+  await expect(page.getByText("Original")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Spara ändringar" })).toHaveCount(0);
 });

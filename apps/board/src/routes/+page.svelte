@@ -53,6 +53,7 @@
 	 */
 	let ready = $state(false);
 	let firstVisit = false;
+	let libraryLoaded = Promise.resolve();
 
 	const keepScreenOn = $derived(fullscreen.active || board.clockRunning);
 	const widgetMenuEntries = $derived(
@@ -160,6 +161,8 @@
 		const document = await readShareHash(hash);
 		// Otherwise a reload would open the shared board again, over later changes.
 		replaceState('/', {});
+		// It may drop a wrong link to a saved board, which undo would otherwise bring back.
+		await libraryLoaded;
 
 		if (!document) {
 			window.alert('Länken är trasig. Be om en ny, eller om tavlan som fil.');
@@ -293,7 +296,7 @@
 		// Timers that ended while the page was closed finish without a sound.
 		board.tick();
 		ready = true;
-		void loadLibrary();
+		libraryLoaded = loadLibrary();
 
 		const resizeObserver = new ResizeObserver(measureBoard);
 		if (boardElement) resizeObserver.observe(boardElement);
