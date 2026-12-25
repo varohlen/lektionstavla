@@ -1,4 +1,4 @@
-export { Board } from "./board.svelte";
+export { Board, type OpenOptions } from "./board.svelte";
 export type { runCountdownUntil } from "./countdown";
 export { WIDGET_CATEGORY_ORDER, widgetDefinitions, type WidgetCategory } from "./definitions";
 export { getMissingWidgetTypes, isPortableBoardDocumentV1 } from "./document";

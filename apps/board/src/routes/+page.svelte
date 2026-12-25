@@ -17,6 +17,7 @@
 		savePreferences,
 		widgetDefinitions,
 		type BoardThemeMode,
+		type OpenOptions,
 		type PortableBoardDocumentV1,
 		type Preferences
 	} from '$lib/board';
@@ -96,8 +97,8 @@
 
 	// --- Opening and sharing ----------------------------------------------------
 
-	function openBoard(document: PortableBoardDocumentV1, libraryId: string | null = null) {
-		if (!board.open(document, libraryId)) {
+	function openBoard(document: PortableBoardDocumentV1, options: OpenOptions = {}) {
+		if (!board.open(document, options)) {
 			window.alert('Tavlan innehåller inga widgets som stöds här.');
 			return;
 		}
@@ -106,7 +107,8 @@
 		const missing = getMissingWidgetTypes(document, enabledWidgetTypes);
 		if (missing.length > 0) {
 			const names = missing.map((type) => widgetDefinitions[type]?.label ?? type).join(', ');
-			window.alert(`Tavlan är öppen, men vissa widgets kan inte visas här: ${names}.`);
+			const copy = options.libraryId ? ' Den är öppnad som en kopia. Den sparade tavlan ändras inte.' : '';
+			window.alert(`Tavlan är öppen, men vissa widgets kan inte visas här: ${names}.${copy}`);
 		}
 	}
 
@@ -117,7 +119,8 @@
 				window.alert('Den sparade tavlan finns inte längre.');
 				return;
 			}
-			openBoard(item.board, item.kind === 'screen' ? item.id : null);
+			const libraryId = item.kind === 'screen' ? item.id : null;
+			openBoard(item.board, { libraryId, allowEmpty: true });
 		} catch (error) {
 			console.warn('Failed to open board from library', error);
 			window.alert('Det gick inte att läsa den sparade tavlan.');
@@ -272,8 +275,7 @@
 	async function loadLibrary() {
 		try {
 			await library.refresh();
-			// Removed in another tab or together with the browser's data.
-			if (!library.current) board.libraryId = null;
+			library.dropWrongLink();
 		} catch (error) {
 			console.warn('Failed to load board library', error);
 		}

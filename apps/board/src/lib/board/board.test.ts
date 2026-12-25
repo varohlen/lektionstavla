@@ -102,7 +102,7 @@ describe("undo", () => {
     board.theme = "dark";
     board.libraryId = "min-tavla";
 
-    expect(board.open(saved, "annan-tavla")).toBe(true);
+    expect(board.open(saved, { libraryId: "annan-tavla" })).toBe(true);
     expect(board).toMatchObject({ theme: "light", libraryId: "annan-tavla" });
     expect(board.find(id)).toBeUndefined();
 
@@ -287,5 +287,56 @@ describe("storage", () => {
     expect(board.open({ version: 1, board: empty, widgets: [] })).toBe(false);
     expect(board.widgets).toBe(before);
     expect(board.canUndo).toBe(false);
+  });
+
+  it("stays empty and linked after a reload when everything was removed", () => {
+    const board = createBoard();
+    board.libraryId = "min-tavla";
+    for (const { id } of board.widgets) board.remove(id);
+
+    const next = new Board();
+    next.resume(JSON.parse(JSON.stringify(board.toPersisted())));
+    expect(next).toMatchObject({ widgets: [], defaultLayout: false, libraryId: "min-tavla" });
+  });
+
+  it.each([
+    ["none of the widgets", [{ type: "okänd" }, null]],
+    ["only some of the widgets", [{ type: "okänd" }, { type: "text" }]],
+    ["no list of widgets", undefined],
+  ])("is not linked after a reload that could read %s", (_, widgets) => {
+    const board = new Board();
+    board.resume({ version: 1, libraryId: "min-tavla", widgets } as never);
+    expect(board.widgets).not.toHaveLength(0);
+    expect(board.libraryId).toBeNull();
+  });
+
+  it("opens an empty board from the library", () => {
+    const board = createBoard();
+    const flags = { showGrid: true, snapToGrid: false, defaultLayout: false };
+    const options = { libraryId: "tom-tavla", allowEmpty: true };
+    expect(board.open({ version: 1, board: flags, widgets: [] }, options)).toBe(true);
+    expect(board).toMatchObject({ widgets: [], showGrid: true, libraryId: "tom-tavla" });
+
+    board.undo();
+    expect(board.widgets).toHaveLength(3);
+    expect(board.libraryId).toBeNull();
+  });
+
+  it("does not open a saved board when none of it can be read", () => {
+    const board = createBoard();
+    const flags = { showGrid: false, snapToGrid: false, defaultLayout: false };
+    const unreadable = { version: 1, board: flags, widgets: [{ type: "okänd" }] } as never;
+    expect(board.open(unreadable, { libraryId: "trasig", allowEmpty: true })).toBe(false);
+    expect(board).toMatchObject({ libraryId: null, canUndo: false });
+  });
+
+  it("opens a partly readable board without the link, so saving keeps the rest", () => {
+    const board = createBoard();
+    const flags = { showGrid: false, snapToGrid: false, defaultLayout: false };
+    const widgets = [{ type: "okänd" }, { type: "text", textValue: "Kvar" }];
+    const document = { version: 1, board: flags, widgets } as never;
+    expect(board.open(document, { libraryId: "min-tavla" })).toBe(true);
+    expect(board.widgets).toHaveLength(1);
+    expect(board.libraryId).toBeNull();
   });
 });
