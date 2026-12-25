@@ -276,8 +276,10 @@
 			onSelectionUpdate: ({ editor: ed }) => {
 				updateToolbarState(ed);
 			},
-			onTransaction: ({ editor: ed }) => {
-				updateToolbarState(ed);
+			onTransaction: ({ editor: ed, transaction }) => {
+				// Losing focus changes nothing in the toolbar. It also happens while a focused
+				// widget is being removed, when Svelte does not allow state to change.
+				if (!transaction.getMeta('blur')) updateToolbarState(ed);
 			}
 		});
 

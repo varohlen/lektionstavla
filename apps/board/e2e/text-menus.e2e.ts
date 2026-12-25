@@ -184,6 +184,43 @@ test("choosing a colour does not scroll to text below the edge of the board", as
   expect(await page.locator(".board").evaluate((board) => board.scrollTop)).toBe(0);
 });
 
+// The browser takes the focus from the text in the middle of the removal. `test` fails on page errors.
+test("a body text can be removed while the cursor is in it, and brought back", async ({ page }) => {
+  await openBoard(page, [bodyText("<p>Text</p>")]);
+  const editor = page.locator(".body-text-editor");
+  await editor.locator("p").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" till");
+  await expect(editor).toBeFocused();
+
+  await page.getByRole("button", { name: "Ta bort Brödtext" }).click();
+  await expect(page.locator(".widget")).toHaveCount(0);
+  await page.getByRole("button", { name: "Ångra" }).click();
+  await expect(editor).toHaveText("Text till");
+});
+
+test("a heading can be removed while the cursor is in it", async ({ page }) => {
+  await openBoard(page, [heading]);
+  await page.getByRole("textbox", { name: "Redigera rubrik" }).click();
+  await page.keyboard.type("Ny");
+  await page.getByRole("button", { name: "Ta bort Rubrik" }).click();
+  await expect(page.locator(".widget")).toHaveCount(0);
+});
+
+test("the toolbar follows the cursor after the text has lost focus", async ({ page }) => {
+  await openBoard(page, [bodyText("<p><strong>Fet</strong></p><p>Vanlig</p>")]);
+  const bold = page.getByTitle(/^Fetstil/);
+  await page.locator(".body-text-editor strong").click();
+  await expect(bold).toHaveClass(/active/);
+
+  await page.getByRole("button", { name: "Välj textfärg" }).focus();
+  await expect(page.locator(".body-text-editor")).not.toBeFocused();
+  await expect(bold).toHaveClass(/active/);
+
+  await page.locator(".body-text-editor p").last().click();
+  await expect(bold).not.toHaveClass(/active/);
+});
+
 test.describe("with touch", () => {
   test.use({ hasTouch: true });
 
