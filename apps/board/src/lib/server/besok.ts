@@ -11,7 +11,7 @@
  * Cloudflare och i Node (testerna).
  */
 
-/** Formatets version. Höj den bara om fältens ordning eller betydelse ändras. Panelen läser den. */
+/** Formatets version. Höj den bara om fältens ordning eller betydelse ändras. Sparas i varje rad. Panelen läser den inte än. */
 export const FORMAT = 1;
 
 /** Det enda vi använder av Workers Analytics Engine. Skrivs ut här så att modulen inte behöver Cloudflares typer. */
@@ -40,7 +40,7 @@ export interface Rad {
 	handelse: string;
 	/** 1 om raden är en ingång utifrån, alltså början på ett besök. */
 	ingang: 0 | 1;
-	/** 1 om user agent ser ut som en bot. */
+	/** 1 om anropet ser ut som en bot (`botanrop`). */
 	bot: 0 | 1;
 }
 
@@ -74,10 +74,16 @@ export function datapunkt(rad: Rad): { indexes: string[]; blobs: string[]; doubl
 /** Längsta sökväg som sparas. Längre sökvägar kortas. */
 const MAX_SOKVAG = 200;
 
+/**
+ * Där frågedelen eller fragmentet börjar. Också när tecknet är kodat (`%3F`, `%23`), en eller flera gånger (`%253F`):
+ * ett mejlprogram kan koda om en länk, och då får det som står efter inte sparas som en del av sökvägen.
+ */
+const FRAGEDEL = /[?#]|%(?:25)*(?:3f|23)/i;
+
 /** Sökvägen utan frågedel och fragment, kortad och utan avslutande snedstreck. Ogiltigt blir `null`. */
 export function rensaSokvag(sokvag: string): string | null {
 	if (typeof sokvag !== 'string' || !sokvag.startsWith('/') || sokvag.startsWith('//')) return null;
-	let s = sokvag.split(/[?#]/, 1)[0];
+	let s = sokvag.split(FRAGEDEL, 1)[0];
 	try {
 		s = decodeURIComponent(s);
 	} catch {
@@ -103,6 +109,63 @@ export function arBot(ua: string | null): boolean {
 }
 
 /**
+ * True om user agent säger sig vara en webbläsare som alltid skickar `Sec-Fetch-*` över https:
+ * Chrome och Edge från 80, Firefox från 90 och Safari från 16.4. Okända webbläsare ger `false`.
+ */
+function skickarSecFetch(ua: string): boolean {
+	const chrome = ua.match(/\bChrome\/(\d+)/);
+	if (chrome) return Number(chrome[1]) >= 80;
+	const firefox = ua.match(/\bFirefox\/(\d+)/);
+	if (firefox) return Number(firefox[1]) >= 90;
+	const safari = ua.match(/\bVersion\/(\d+)\.(\d+).*\bSafari\//);
+	if (safari) return Number(safari[1]) > 16 || (Number(safari[1]) === 16 && Number(safari[2]) >= 4);
+	return false;
+}
+
+/**
+ * Nät (AS-nummer) där det står servrar, inte människor. Numret läses ur `request.cf.asn` och sparas aldrig.
+ *
+ * Med flit inte med, för där finns också människor: Cloudflare, Akamai och Fastly (iCloud Privat reläservice, WARP),
+ * Googles eget nät 15169 (VPN i Pixel-telefoner) och nät som mest används av VPN-tjänster.
+ */
+const DATORHALLAR = new Set([
+	16509, 14618, // Amazon
+	396982, // Google Cloud
+	8075, // Microsoft Azure
+	31898, // Oracle Cloud
+	14061, // DigitalOcean
+	63949, // Linode
+	20473, // Vultr
+	16276, // OVH
+	24940, 213230, 212317, // Hetzner
+	51167, 40021, 141995, // Contabo
+	60781, 28753, 30633, // Leaseweb
+	12876, // Scaleway
+	45102, 37963, // Alibaba Cloud
+	132203, 45090, // Tencent Cloud
+	136907, 55990, // Huawei Cloud
+	32934, // Meta
+	396986, 138699 // ByteDance
+]);
+
+/**
+ * True om anropet ser ut att komma från en bot. Tre tecken, och ett räcker:
+ *
+ * 1. User agent säger det själv (`arBot`).
+ * 2. User agent säger sig vara en ny webbläsare, men inget `Sec-Fetch-*` följer med. Gäller bara https, för
+ *    webbläsare skickar inte huvudena över http.
+ * 3. Anropet kommer från en datorhall.
+ */
+export function botanrop(request: Request): boolean {
+	const ua = request.headers.get('user-agent');
+	if (!ua || arBot(ua)) return true;
+	const secFetch = ['sec-fetch-site', 'sec-fetch-mode', 'sec-fetch-dest'].some((h) => request.headers.has(h));
+	if (!secFetch && request.url.startsWith('https:') && skickarSecFetch(ua)) return true;
+	const asn = (request as Request & { cf?: { asn?: unknown } }).cf?.asn;
+	return typeof asn === 'number' && DATORHALLAR.has(asn);
+}
+
+/**
  * Grov enhetstyp ur user agent och `Sec-CH-UA-Mobile`. Strängen sparas inte.
  * iPad med iPadOS säger sig vara en Mac och räknas därför som dator.
  */
@@ -125,11 +188,15 @@ function doman(url: string | null): string | null {
 	}
 }
 
+/** True om värdnamnet är en IP-adress. `URL` skriver alltid IPv4 med fyra tal och IPv6 inom hakparenteser. */
+const arIp = (vard: string): boolean => vard.startsWith('[') || /^\d+(?:\.\d+){3}$/.test(vard);
+
 /**
  * Är sidladdningen en ingång utifrån, och i så fall varifrån?
  *
  * `Sec-Fetch-Site` avgör när den finns: `none` är en adress som skrevs in eller ett bokmärke, `cross-site` och
  * `same-site` en länk från en annan sajt (`same-site` är en annan underdomän). Annars jämförs referensen med sajtens domän.
+ * En IP-adress sparas aldrig som källa. En sådan ingång blir `direkt`.
  */
 export function ingang(request: Request): { ingang: 0 | 1; kalla: string } {
 	const egen = doman(request.url);
@@ -137,7 +204,7 @@ export function ingang(request: Request): { ingang: 0 | 1; kalla: string } {
 	const plats = request.headers.get('sec-fetch-site');
 	const utifran = plats ? plats !== 'same-origin' : ref !== egen;
 	if (!utifran) return { ingang: 0, kalla: '' };
-	if (!ref || ref === egen) return { ingang: 1, kalla: 'direkt' };
+	if (!ref || ref === egen || arIp(ref)) return { ingang: 1, kalla: 'direkt' };
 	return { ingang: 1, kalla: ref };
 }
 
@@ -150,7 +217,7 @@ function land(request: Request): string {
 /** Det som är lika för alla rader från samma anrop: land, enhet och bot. */
 function grund(request: Request): Pick<Rad, 'land' | 'enhet' | 'bot'> {
 	const ua = request.headers.get('user-agent');
-	return { land: land(request), enhet: enhet(ua, request.headers.get('sec-ch-ua-mobile')), bot: arBot(ua) ? 1 : 0 };
+	return { land: land(request), enhet: enhet(ua, request.headers.get('sec-ch-ua-mobile')), bot: botanrop(request) ? 1 : 0 };
 }
 
 /** Förhandsladdningar (prefetch, prerender) är inga visningar. */
@@ -160,17 +227,28 @@ function forhand(request: Request): boolean {
 }
 
 /**
+ * True om svaret är en HTML-sida som visas. 304 betyder att webbläsaren visar sin sparade kopia. Ett sådant svar får
+ * sakna `Content-Type`, och då avgör adressen: en filändelse som inte är `.html` är ingen sida.
+ */
+function arSida(svar: Response, sokvag: string): boolean {
+	if (svar.status !== 200 && svar.status !== 304) return false;
+	const typ = svar.headers.get('content-type');
+	if (typ || svar.status === 200) return (typ ?? '').includes('text/html');
+	return !/\.(?!html?$)[a-z0-9]{1,8}$/i.test(sokvag);
+}
+
+/**
  * Raden för ett svar på en sidladdning, eller `null` om svaret inte är en HTML-sida som en människa bad om.
  * Räknas bara: GET, `Sec-Fetch-Dest: document` (eller inget sådant huvud och `Accept: text/html`), status 200
- * och `Content-Type: text/html`. En service worker som hämtar sidan för att cacha den räknas alltså inte.
+ * med `Content-Type: text/html`, eller status 304 (`arSida`). En service worker som hämtar sidan för att cacha den räknas alltså inte.
  */
 export function sidrad(request: Request, svar: Response, sajt: string): Rad | null {
-	if (request.method !== 'GET' || svar.status !== 200) return null;
-	if (!(svar.headers.get('content-type') ?? '').includes('text/html')) return null;
+	const { pathname } = new URL(request.url);
+	if (request.method !== 'GET' || !arSida(svar, pathname)) return null;
 	const mal = request.headers.get('sec-fetch-dest');
 	if (mal ? mal !== 'document' : !(request.headers.get('accept') ?? '').includes('text/html')) return null;
 	if (forhand(request)) return null;
-	const sokvag = rensaSokvag(new URL(request.url).pathname);
+	const sokvag = rensaSokvag(pathname);
 	if (!sokvag) return null;
 	return { sajt, typ: 'sida', signal: 'server', sokvag, handelse: '', ...ingang(request), ...grund(request) };
 }
@@ -235,6 +313,14 @@ async function lasKropp(request: Request): Promise<unknown> {
 	}
 }
 
+/**
+ * Raden för en händelse som servern själv har sett, till exempel dagens första anrop från en inloggad. Till skillnad från
+ * `signalrad` spelar det ingen roll varifrån anropet kom: återkomsten från en inloggning hos Google är `cross-site`.
+ */
+export function handelserad(request: Request, sajt: string, namn: string): Rad {
+	return { sajt, typ: 'handelse', signal: 'klient', sokvag: '', handelse: namn, ingang: 0, kalla: '', ...grund(request) };
+}
+
 /** Raden för en signal, eller `null` om den inte ska räknas. Ren funktion, så att den går att testa. */
 export function signalrad(request: Request, kropp: unknown, sajt: string, handelser: readonly string[], typ: Typ): Rad | null {
 	// Bara från sajten själv. En annan sajt kan inte fylla på räknaren.
@@ -251,5 +337,5 @@ export function signalrad(request: Request, kropp: unknown, sajt: string, handel
 	}
 	const namn = typeof k.h === 'string' ? k.h : '';
 	if (!handelser.includes(namn)) return null;
-	return { sajt, typ, signal: 'klient', sokvag: '', handelse: namn, ingang: 0, kalla: '', ...grund(request) };
+	return handelserad(request, sajt, namn);
 }
