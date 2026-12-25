@@ -91,7 +91,7 @@
 	let colorPickerElement = $state<HTMLDivElement | null>(null);
 	let backgroundPickerElement = $state<HTMLDivElement | null>(null);
 	let activePaletteElement = $state<HTMLDivElement | null>(null);
-	/** A finger has selected the widget, but the click that follows has not arrived yet. */
+	/** A finger has just selected the widget, and its click may not have arrived yet. */
 	let selectingTap = $state(false);
 	let selectingTapTimeout: ReturnType<typeof setTimeout> | undefined;
 	const resolvedColorCache = new Map<string, string>();
@@ -313,21 +313,16 @@
 	// With touch, the browser clicks only when the finger is lifted, at whatever is there by
 	// then. The toolbar pushes the text down, so it must wait or it would take the click.
 	function handleContentPointerDown(event: PointerEvent) {
-		if (selected || event.pointerType === 'mouse') return;
+		if (event.pointerType === 'mouse' || (selected && !selectingTap)) return;
 		clearTimeout(selectingTapTimeout);
 		selectingTap = true;
 	}
 
-	function endSelectingTap() {
-		clearTimeout(selectingTapTimeout);
-		selectingTap = false;
-	}
-
-	/** A long press or a swipe gives no click. */
-	function handlePointerUp() {
+	/** Long enough for the click, and for the second tap of a double tap. */
+	function handlePointerEnd() {
 		if (!selectingTap) return;
 		clearTimeout(selectingTapTimeout);
-		selectingTapTimeout = setTimeout(endSelectingTap, 500);
+		selectingTapTimeout = setTimeout(() => (selectingTap = false), 400);
 	}
 
 	// Changes from outside, such as undo. What is typed here is already shown, and
@@ -540,11 +535,7 @@
 
 <!-- Captured, since the widgets stop the event from reaching the document. -->
 <svelte:document onpointerdowncapture={handleDocumentPointerDown} />
-<svelte:window
-	onclick={endSelectingTap}
-	onpointerup={handlePointerUp}
-	onpointercancel={endSelectingTap}
-/>
+<svelte:window onpointerup={handlePointerEnd} onpointercancel={handlePointerEnd} />
 
 <WidgetShell
 	title="Brödtext"

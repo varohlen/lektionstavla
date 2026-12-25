@@ -67,6 +67,8 @@
 		onValueChange
 	}: Props = $props();
 
+	const PLACEHOLDER = 'Skriv rubrik';
+
 	type OpenPicker = 'style' | null;
 	type PaletteColor = {
 		name: string;
@@ -206,7 +208,7 @@
 
 	/** Back to the text, since Backspace outside it removes the widget. */
 	function closePickersAndFocusText() {
-		textBase?.focusText();
+		textBase?.focusText({ selectAll: value === PLACEHOLDER });
 		closePickers();
 	}
 
@@ -272,8 +274,8 @@
 
 	function handleBlur(nextValue: string, element: HTMLDivElement) {
 		if (!nextValue) {
-			element.textContent = 'Skriv rubrik';
-			onValueChange('Skriv rubrik');
+			element.textContent = PLACEHOLDER;
+			onValueChange(PLACEHOLDER);
 			return;
 		}
 
