@@ -12,8 +12,10 @@ describe("noise level", () => {
   });
 
   it("rises evenly with the volume", () => {
-    const levels = [0.002, 0.01, 0.05, 0.2].map((volume) => getNoiseLevel(tone(volume)));
-    expect(levels).toEqual(levels.toSorted((a, b) => a - b));
+    // Four times the volume each time.
+    const levels = [0.002, 0.008, 0.032, 0.128].map((volume) => getNoiseLevel(tone(volume)));
+    const steps = levels.slice(1).map((level, i) => level - levels[i]);
+    for (const step of steps) expect(step).toBeCloseTo(24.08, 1);
     expect(levels[0]).toBeGreaterThan(0);
     expect(levels[3]).toBeLessThan(100);
   });

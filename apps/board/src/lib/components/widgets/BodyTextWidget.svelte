@@ -3,11 +3,11 @@
 	import { onMount, onDestroy, untrack } from 'svelte';
 	import { Editor, type JSONContent } from '@tiptap/core';
 	import { FontFamily } from '@tiptap/extension-text-style/font-family';
+	import { FontSize } from '@tiptap/extension-text-style/font-size';
 	import StarterKit from '@tiptap/starter-kit';
 	import TaskItem from '@tiptap/extension-task-item';
 	import TaskList from '@tiptap/extension-task-list';
 	import { TextStyle } from '@tiptap/extension-text-style';
-	import FontSize from '@tiptap/extension-font-size';
 	import {
 		TEXT_WIDGET_BACKGROUND_VARIANTS,
 		TEXT_WIDGET_COLOR_VARIANTS,
@@ -345,12 +345,9 @@
 		let changed = false;
 
 		if (style === 'paragraph') {
-			const chain = editor?.chain().focus().setParagraph().setFontSize(preset.fontSize);
-			if (preset.bold) {
-				changed = Boolean(chain?.setMark('bold').run());
-			} else {
-				changed = Boolean(chain?.unsetBold().run());
-			}
+			changed = Boolean(
+				editor?.chain().focus().setParagraph().setFontSize(preset.fontSize).unsetBold().run()
+			);
 			if (changed && editor) updateToolbarState(editor);
 			return;
 		}
@@ -1012,17 +1009,8 @@
 		font-weight: 400;
 		line-height: 1.55;
 		color: inherit;
-		min-height: 100%;
 		user-select: text;
 		cursor: text;
-	}
-
-	:global(.body-text-editor.tiptap p.is-editor-empty:first-child::before) {
-		content: "Skriv instruktioner här...";
-		color: color-mix(in srgb, currentColor 38%, transparent);
-		pointer-events: none;
-		float: left;
-		height: 0;
 	}
 
 	:global(.body-text-editor.tiptap p) {

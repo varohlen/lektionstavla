@@ -44,3 +44,10 @@ test("the timer buttons fit on a phone", async ({ page }) => {
   await expect(page.getByLabel("Ta bort Digital timer")).toBeInViewport({ ratio: 1 });
   await expect(page.getByLabel("Ställ på 5 minuter")).toBeInViewport({ ratio: 1 });
 });
+
+test("a timer set to zero has not finished", async ({ page }) => {
+  await openBoard(page, [widget("timer", { timerDuration: 0, timerRemaining: 0 })]);
+
+  await expect(page.locator(".timer-readout-shell")).toHaveText(/0:00/);
+  await expect(page.locator(".timer-layout")).not.toHaveClass(/expired/);
+});

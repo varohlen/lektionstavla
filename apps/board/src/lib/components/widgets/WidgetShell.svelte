@@ -75,7 +75,6 @@
 	const editableDragThreshold = 5;
 
 	function syncViewport() {
-		if (typeof window === 'undefined') return;
 		viewportWidth = window.innerWidth;
 		viewportHeight = window.innerHeight;
 	}
@@ -330,7 +329,6 @@
 		position: absolute;
 		display: grid;
 		align-content: start;
-		gap: 1rem;
 		padding: 1rem;
 		box-sizing: border-box;
 		border: 1px solid var(--border);
@@ -351,15 +349,11 @@
 	}
 
 	.widget.frameless {
-		gap: 0.35rem;
 		padding: 0;
-		padding-left: 0;
 		border: none;
-		border-left: none;
 		border-radius: 0;
 		background: transparent;
 		box-shadow: none;
-		overflow: visible;
 	}
 
 	.widget.frameless.selected {

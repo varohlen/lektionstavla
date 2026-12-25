@@ -150,11 +150,11 @@
 				</button>
 
 				{#if running}
-					<button class="action-button action-button-secondary" type="button" onclick={onLap}>
+					<button class="action-button" type="button" onclick={onLap}>
 						Varv
 					</button>
 				{:else if hasElapsed}
-					<button class="action-button action-button-secondary" type="button" onclick={onReset}>
+					<button class="action-button" type="button" onclick={onReset}>
 						Nollställ
 					</button>
 				{/if}
@@ -183,10 +183,7 @@
 
 <style>
 	.stopwatch-layout {
-		--sw-scale: 1;
 		--widget-scale: var(--sw-scale);
-		--sw-green-base: color-mix(in srgb, var(--brand-success-400) 30%, white);
-		--sw-green-primary: var(--brand-success-600);
 		--sw-green-strong: var(--brand-success-700);
 		--sw-active-surface: color-mix(in srgb, var(--brand-success-600) 12%, transparent);
 		--sw-active-border: color-mix(in srgb, var(--brand-success-700) 22%, transparent);
@@ -200,7 +197,6 @@
 	}
 
 	:global(.screen-shell[data-theme="dark"]) .stopwatch-layout {
-		--sw-green-base: color-mix(in srgb, var(--brand-success-600) 18%, transparent);
 		--sw-active-surface: color-mix(in srgb, var(--brand-success-600) 18%, transparent);
 		--sw-active-border: color-mix(in srgb, var(--brand-success-400) 24%, transparent);
 		--sw-active-text: var(--brand-success-400);

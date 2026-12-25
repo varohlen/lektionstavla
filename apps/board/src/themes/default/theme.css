@@ -49,7 +49,6 @@ body {
 
 /* Light surface */
 .screen-shell {
-  --bg-top: #f5f6fb;
   --bg-bottom: #eaecf6;
   --text: var(--brand-primary-900);
   --muted: rgba(30, 27, 75, 0.58);
@@ -57,15 +56,11 @@ body {
   --surface: rgba(255, 255, 255, 0.94);
   --surface-soft: rgba(255, 255, 255, 0.88);
   --hint-surface: rgba(255, 255, 255, 0.92);
-  --canvas: transparent;
   --shadow: 0 4px 24px rgba(30, 27, 75, 0.06), 0 1px 3px rgba(30, 27, 75, 0.04);
-  --orb-left: rgba(199, 210, 254, 0.7);
-  --orb-right: rgba(240, 168, 120, 0.35);
 }
 
 /* Dark surface */
 .screen-shell[data-theme="dark"] {
-  --bg-top: #101020;
   --bg-bottom: #181830;
   --text: #eef0f8;
   --muted: rgba(238, 240, 248, 0.6);
@@ -73,8 +68,5 @@ body {
   --surface: rgba(22, 22, 42, 0.92);
   --surface-soft: rgba(22, 22, 42, 0.88);
   --hint-surface: rgba(22, 22, 42, 0.92);
-  --canvas: transparent;
   --shadow: 0 4px 24px rgba(0, 0, 0, 0.22), 0 1px 3px rgba(0, 0, 0, 0.14);
-  --orb-left: rgba(99, 102, 241, 0.1);
-  --orb-right: rgba(216, 122, 69, 0.08);
 }

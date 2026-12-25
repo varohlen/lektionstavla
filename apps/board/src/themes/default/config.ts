@@ -3,7 +3,6 @@ import logoDark from "./logo-dark.svg";
 import type { ThemeConfig } from "$lib/theme/types";
 
 export const config = {
-  schoolName: "Lektionstavla",
   pageTitle: "Lektionstavla",
   metaDescription: "Lektionstavla är en widgetbaserad klassrumsskärm.",
   logos: {

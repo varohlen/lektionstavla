@@ -23,7 +23,6 @@ export type TextWidgetBackgroundVariant = (typeof TEXT_WIDGET_BACKGROUND_VARIANT
 export type TextWidgetColorVariant = (typeof TEXT_WIDGET_COLOR_VARIANTS)[number];
 
 export type ThemeConfig = {
-  schoolName: string;
   pageTitle: string;
   metaDescription: string;
   logos: {

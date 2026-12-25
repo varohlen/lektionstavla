@@ -1,8 +1,4 @@
-import type {
-  BodyTextFontVariant,
-  TextWidgetBackgroundVariant,
-  TextWidgetColorVariant,
-} from "../theme";
+import type { TextWidgetBackgroundVariant, TextWidgetColorVariant } from "../theme";
 import { TEXT_WIDGET_FONT_VARIANTS } from "../theme";
 import type { WidgetType } from "../variant";
 import {
@@ -259,12 +255,13 @@ export class Board {
   moveLayer(id: string, direction: "forward" | "backward") {
     const ordered = this.ordered;
     const index = ordered.findIndex((widget) => widget.id === id);
-    const other = ordered[direction === "forward" ? index + 1 : index - 1];
-    if (index === -1 || !other) return;
+    const target = direction === "forward" ? index + 1 : index - 1;
+    if (index === -1 || !ordered[target]) return;
 
     this.#record();
-    const widget = ordered[index];
-    [widget.z, other.z] = [other.z, widget.z];
+    [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+    // Numbered again, since widgets from a file can share a layer.
+    ordered.forEach((widget, position) => (widget.z = position + 1));
   }
 
   startDrag(event: PointerEvent, id: string, corner?: ResizeCorner) {
@@ -431,10 +428,6 @@ export class Board {
       const index = TEXT_WIDGET_FONT_VARIANTS.indexOf(widget.textFont!);
       widget.textFont = TEXT_WIDGET_FONT_VARIANTS[(index + 1) % TEXT_WIDGET_FONT_VARIANTS.length];
     });
-  }
-
-  setBodyTextFont(id: string, font: BodyTextFontVariant) {
-    this.#edit(id, null, (widget) => (widget.bodyTextFont = font));
   }
 
   setTextBackground(id: string, background: TextWidgetBackgroundVariant) {

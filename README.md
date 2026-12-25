@@ -35,6 +35,6 @@ Varje variant deployas som en separat Cloudflare Worker:
 
 ```sh
 cd apps/board
-wrangler deploy                              # default
-THEME=partille-gymnasium wrangler deploy -c wrangler.partille.jsonc  # Partille
+vp build && vp run deploy   # default
+vp run deploy:partille      # Partille, bygger med rätt tema först
 ```

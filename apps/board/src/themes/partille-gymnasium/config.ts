@@ -3,7 +3,6 @@ import logoDark from "./logo-dark.svg";
 import type { ThemeConfig } from "$lib/theme/types";
 
 export const config = {
-  schoolName: "Partille Gymnasium",
   pageTitle: "Lektionstavla | Partille Gymnasium",
   metaDescription: "Lektionstavla är en widgetbaserad klassrumsskärm för Partille Gymnasium.",
   logos: {
