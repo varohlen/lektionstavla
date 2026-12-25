@@ -53,7 +53,6 @@
 	 */
 	let ready = $state(false);
 	let firstVisit = false;
-	let libraryLoaded = Promise.resolve();
 
 	const keepScreenOn = $derived(fullscreen.active || board.clockRunning);
 	const widgetMenuEntries = $derived(
@@ -159,8 +158,6 @@
 		if (!isShareHash(hash)) return;
 
 		const document = await readShareHash(hash);
-		// It may drop a wrong link to a saved board, which undo would otherwise bring back.
-		await libraryLoaded;
 		// Otherwise a reload would open the shared board again, over later changes.
 		replaceState('/', {});
 
@@ -278,11 +275,10 @@
 	async function loadLibrary() {
 		try {
 			await library.refresh();
-			library.dropWrongLink();
+			// Removed in another tab or together with the browser's data.
+			if (!library.current) board.libraryId = null;
 		} catch (error) {
 			console.warn('Failed to load board library', error);
-			// The link cannot be checked, and a wrong one could replace a saved board.
-			board.libraryId = null;
 		}
 	}
 
@@ -298,7 +294,7 @@
 		// Timers that ended while the page was closed finish without a sound.
 		board.tick();
 		ready = true;
-		libraryLoaded = loadLibrary();
+		void loadLibrary();
 
 		const resizeObserver = new ResizeObserver(measureBoard);
 		if (boardElement) resizeObserver.observe(boardElement);

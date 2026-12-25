@@ -29,20 +29,10 @@ export class BoardLibrary {
     this.items = await listBoardLibraryItems();
   }
 
-  /** After a reload, so that saving never replaces another board than the one shown. */
-  dropWrongLink() {
-    const { current } = this;
-    // Removed in another tab or together with the browser's data.
-    const isRemoved = !current;
-    // Older versions showed the start layout after an emptied board was reloaded, still linked.
-    const isStartLayout = this.#board.defaultLayout && !current?.board.board?.defaultLayout;
-    if (isRemoved || isStartLayout) this.#board.libraryId = null;
-  }
-
   async saveAs(name: string, kind: BoardLibraryItemKind) {
     const board = this.#board.toPortable(name);
     const item = await saveBoardLibraryItem({ name, kind, board });
-    if (kind === "screen") this.#board.libraryId = item.id;
+    if (kind === "screen") this.#board.link(item.id);
     await this.refresh();
   }
 

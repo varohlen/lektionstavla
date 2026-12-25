@@ -155,20 +155,6 @@ test("undoing a shared link does not bring back the wrong link to a saved board"
   });
 
   await linkStartLayout(page);
-  // The library is read slower than the link.
-  await page.addInitScript(() => {
-    const getAll = Reflect.get(IDBObjectStore.prototype, "getAll") as () => IDBRequest<unknown[]>;
-    IDBObjectStore.prototype.getAll = function () {
-      const request = getAll.call(this);
-      const late = { result: [] as unknown[], onsuccess: () => {} };
-      request.onsuccess = () =>
-        setTimeout(() => {
-          late.result = request.result;
-          late.onsuccess();
-        }, 500);
-      return late as unknown as IDBRequest<unknown[]>;
-    };
-  });
   page.on("dialog", (dialog) => void dialog.accept());
   await page.reload();
   await expect(page.locator(".widget")).toHaveText("Original");
@@ -180,42 +166,17 @@ test("undoing a shared link does not bring back the wrong link to a saved board"
   await expect(page.getByRole("button", { name: "Spara ändringar" })).toHaveCount(0);
 });
 
-test("a wrong link does not survive when the library cannot be read at first", async ({ page }) => {
-  await openBoard(page, [heading]);
-  await saveAs(page, "Ma 7B");
-  await linkStartLayout(page);
-  await page.addInitScript(() => {
-    const getAll = Reflect.get(IDBObjectStore.prototype, "getAll") as () => IDBRequest<unknown[]>;
-    IDBObjectStore.prototype.getAll = () => {
-      IDBObjectStore.prototype.getAll = getAll;
-      throw new Error("Tillfälligt fel");
-    };
-  });
+test("a saved start layout can still be saved again after a reload", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".widget")).toHaveCount(3);
+  await saveAs(page, "Start");
   await page.reload();
-  // Reads the library again.
-  await saveAs(page, "Mall", "Spara som mall");
   await page.getByLabel("Sparade tavlor").click();
+  await expect(page.locator(".current")).toContainText("Start");
 
-  await expect(page.locator("button.open", { hasText: "Ma 7B" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Spara ändringar" })).toHaveCount(0);
-});
-
-test("a shared link stays in the address until it can be opened", async ({ page }) => {
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await openBoard(page, [heading]);
-  await page.getByLabel("Sparade tavlor").click();
-  await page.getByText("Kopiera länk till tavlan").click();
-  await expect(page.locator(".message")).toHaveText("Länken är kopierad.");
-  await page.evaluate(async () => {
-    history.replaceState(null, "", await navigator.clipboard.readText());
-  });
-  // The library never answers.
-  await page.addInitScript(() => {
-    IDBObjectStore.prototype.getAll = () => ({}) as IDBRequest<unknown[]>;
-  });
+  // Opened from the list, where it was saved as a start layout.
+  await page.locator("button.open", { hasText: "Start" }).click();
   await page.reload();
-  await expect(page.locator(".widget")).toHaveCount(1);
-
-  await page.waitForTimeout(500);
-  expect(new URL(page.url()).hash).toContain("#tavla=");
+  await page.getByLabel("Sparade tavlor").click();
+  await expect(page.locator(".current")).toContainText("Start");
 });

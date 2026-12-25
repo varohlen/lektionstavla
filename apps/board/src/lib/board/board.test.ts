@@ -310,6 +310,26 @@ describe("storage", () => {
     expect(board.libraryId).toBeNull();
   });
 
+  it("drops the link that an older version left on the start layout", () => {
+    const board = new Board();
+    board.resume({ ...createBoard().toPersisted(), libraryId: "min-tavla" });
+    expect(board).toMatchObject({ defaultLayout: true, libraryId: null });
+  });
+
+  it("keeps the link to a start layout that was saved, also after undo", () => {
+    const board = createBoard();
+    const id = add(board, "timer");
+    board.link("min-tavla");
+    board.remove(id);
+    board.undo();
+    board.undo();
+    expect(board.widgets).toHaveLength(3);
+
+    const next = new Board();
+    next.resume(JSON.parse(JSON.stringify(board.toPersisted())));
+    expect(next.libraryId).toBe("min-tavla");
+  });
+
   it("opens an empty board from the library", () => {
     const board = createBoard();
     const flags = { showGrid: true, snapToGrid: false, defaultLayout: false };
