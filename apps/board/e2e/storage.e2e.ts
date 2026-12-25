@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { readFile } from "node:fs/promises";
+import type { Page } from "@playwright/test";
 import { addWidget, expect, openBoard, test, widget } from "./board";
 
 const heading = widget("text", { textValue: "Original", w: 300, h: 80, scaleH: 80 });
@@ -61,4 +62,121 @@ test("the board keeps its layout when the window shrinks for a while", async ({ 
 
   await page.setViewportSize({ width: 1366, height: 768 });
   await expect.poll(getBox).toEqual({ x: 300, y: 100, width: 900, height: 500 });
+});
+
+async function saveAs(page: Page, name: string, button = "Spara som ny tavla") {
+  await page.getByLabel("Sparade tavlor").click();
+  await page.getByLabel("Namn på den nya tavlan").fill(name);
+  await page.getByRole("button", { name: button }).click();
+  await expect(page.locator(".message")).toHaveText(`”${name}” är sparad.`);
+  await page.keyboard.press("Escape");
+}
+
+async function removeHeading(page: Page) {
+  await page.locator(".widget").click();
+  await page.getByRole("button", { name: "Ta bort Rubrik" }).click();
+  await expect(page.locator(".widget")).toHaveCount(0);
+}
+
+test("an emptied board is still empty after a reload, and the saved one is kept", async ({
+  page,
+}) => {
+  await openBoard(page, [heading]);
+  await saveAs(page, "Ma 7B");
+  await removeHeading(page);
+
+  await page.reload();
+  await expect(page.getByText("Lägg till widgets med knappen nedan")).toBeVisible();
+  await expect(page.locator(".widget")).toHaveCount(0);
+
+  await page.getByLabel("Sparade tavlor").click();
+  await expect(page.locator(".current")).toContainText("Ma 7B");
+  await page.locator("button.open", { hasText: "Ma 7B" }).click();
+  await expect(page.locator(".widget")).toHaveText("Original");
+});
+
+test("an empty board can be saved and opened again", async ({ page }) => {
+  await openBoard(page, [heading]);
+  await saveAs(page, "Ma 7B");
+  await removeHeading(page);
+  await page.getByLabel("Sparade tavlor").click();
+  await page.getByRole("button", { name: "Spara ändringar" }).click();
+  await expect(page.locator(".message")).toHaveText("Ändringarna i ”Ma 7B” är sparade.");
+  await page.keyboard.press("Escape");
+  await saveAs(page, "Tom mall", "Spara som mall");
+
+  for (const name of ["Ma 7B", "Tom mall"]) {
+    await addWidget(page, "Analog klocka");
+    await expect(page.locator(".widget")).toHaveCount(1);
+    await page.getByLabel("Sparade tavlor").click();
+    await page.locator("button.open", { hasText: name }).click();
+    await expect(page.locator(".widget")).toHaveCount(0);
+  }
+});
+
+/** Stores what the older version did when an emptied board was reloaded. Runs at the next load. */
+async function linkStartLayout(page: Page) {
+  await page.addInitScript(() => {
+    const key = "lektionstavla.board.v1";
+    const stored = JSON.parse(localStorage.getItem(key)!);
+    stored.board.defaultLayout = true;
+    stored.widgets = [{ id: "date-1", type: "date" }];
+    localStorage.setItem(key, JSON.stringify(stored));
+  });
+}
+
+test("a start layout that an older version linked to a saved board cannot replace it", async ({
+  page,
+}) => {
+  await openBoard(page, [heading]);
+  await saveAs(page, "Ma 7B");
+  await linkStartLayout(page);
+  await page.reload();
+  await page.getByLabel("Sparade tavlor").click();
+
+  await expect(page.locator("button.open", { hasText: "Ma 7B" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Spara ändringar" })).toHaveCount(0);
+  await page.locator("button.open", { hasText: "Ma 7B" }).click();
+  await expect(page.locator(".widget")).toHaveText("Original");
+});
+
+test("undoing a shared link does not bring back the wrong link to a saved board", async ({
+  page,
+}) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openBoard(page, [heading]);
+  await saveAs(page, "Ma 7B");
+  await page.getByLabel("Sparade tavlor").click();
+  await page.getByText("Kopiera länk till tavlan").click();
+  await expect(page.locator(".message")).toHaveText("Länken är kopierad.");
+  // In the address, but not followed until the page is loaded again.
+  await page.evaluate(async () => {
+    history.replaceState(null, "", await navigator.clipboard.readText());
+  });
+
+  await linkStartLayout(page);
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.reload();
+  await expect(page.locator(".widget")).toHaveText("Original");
+  await page.getByLabel("Sparade tavlor").click();
+  await expect(page.locator("button.open", { hasText: "Ma 7B" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Ångra" }).click();
+  await expect(page.getByText("Original")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Spara ändringar" })).toHaveCount(0);
+});
+
+test("a saved start layout can still be saved again after a reload", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".widget")).toHaveCount(3);
+  await saveAs(page, "Start");
+  await page.reload();
+  await page.getByLabel("Sparade tavlor").click();
+  await expect(page.locator(".current")).toContainText("Start");
+
+  // Opened from the list, where it was saved as a start layout.
+  await page.locator("button.open", { hasText: "Start" }).click();
+  await page.reload();
+  await page.getByLabel("Sparade tavlor").click();
+  await expect(page.locator(".current")).toContainText("Start");
 });

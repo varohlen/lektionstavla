@@ -65,6 +65,13 @@ type Settings = {
   libraryId: string | null;
 };
 
+export type OpenOptions = {
+  /** Board in the library that "save" writes to. */
+  libraryId?: string | null;
+  /** For the teacher's own boards. An empty file is more likely a mistake. */
+  allowEmpty?: boolean;
+};
+
 type HistoryEntry = {
   widgets: WidgetInstance[];
   defaultLayout: boolean;
@@ -84,7 +91,7 @@ export class Board {
   theme = $state<BoardThemeMode>("light");
   showGrid = $state(false);
   snapToGrid = $state(false);
-  /** True until the first change. The guide is shown meanwhile. */
+  /** True until the first change. The guide is shown meanwhile. Never true for a linked board. */
   defaultLayout = $state(true);
   /** Board in the library that "save" writes to. */
   libraryId = $state<string | null>(null);
@@ -133,24 +140,36 @@ export class Board {
 
   /** Continues with the board from the last visit, clocks included. */
   resume(stored: StoredBoardStateV1 | null) {
-    const widgets = stored ? restoreWidgets(stored.widgets ?? [], this.size, true) : [];
+    const widgets = restoreWidgets(stored?.widgets ?? [], this.size, true);
+    // A board that was emptied stays empty. One that cannot be read starts over.
+    const startOver = widgets.length === 0 && stored?.widgets?.length !== 0;
 
     if (stored) {
       this.snapToGrid = Boolean(stored.board?.snapToGrid ?? stored.snapToGrid);
       this.showGrid = this.snapToGrid || Boolean(stored.board?.showGrid ?? stored.showGrid);
       this.theme = stored.theme === "dark" || stored.board?.darkMode ? "dark" : "light";
-      this.libraryId = typeof stored.libraryId === "string" ? stored.libraryId : null;
     }
 
     this.defaultLayout =
-      widgets.length === 0 || Boolean(stored?.board?.defaultLayout ?? stored?.defaultLayout);
-    this.#setWidgets(widgets.length > 0 ? widgets : createInitialWidgets(this.size));
+      startOver || Boolean(stored?.board?.defaultLayout ?? stored?.defaultLayout);
+    // Older versions showed the start layout when an emptied board was reloaded, still
+    // linked, so that saving replaced the saved board.
+    const canLink = !this.defaultLayout && widgets.length === stored?.widgets?.length;
+    this.libraryId = canLink && typeof stored.libraryId === "string" ? stored.libraryId : null;
+    this.#setWidgets(startOver ? createInitialWidgets(this.size) : widgets);
   }
 
-  /** Opens a saved or imported board. False if nothing in it can be shown. */
-  open(document: PortableBoardDocumentV1, libraryId: string | null = null) {
+  /**
+   * Opens a saved or imported board. False if nothing in it can be shown.
+   * It is linked to `libraryId` only if every widget could be read, since saving
+   * would otherwise remove the others from the saved board.
+   */
+  open(
+    document: PortableBoardDocumentV1,
+    { libraryId = null, allowEmpty = false }: OpenOptions = {},
+  ) {
     const widgets = restoreWidgets(document.widgets, this.size, false);
-    if (widgets.length === 0) return false;
+    if (widgets.length === 0 && !(allowEmpty && document.widgets.length === 0)) return false;
 
     this.#record("replace");
     if (typeof document.board.darkMode === "boolean") {
@@ -158,11 +177,17 @@ export class Board {
     }
     this.showGrid = Boolean(document.board.showGrid);
     this.snapToGrid = Boolean(document.board.snapToGrid);
-    this.defaultLayout = Boolean(document.board.defaultLayout);
-    this.libraryId = libraryId;
+    this.libraryId = widgets.length === document.widgets.length ? libraryId : null;
+    this.defaultLayout = Boolean(document.board.defaultLayout) && !this.libraryId;
     this.#setWidgets(widgets);
 
     return true;
+  }
+
+  /** The board has been saved in the library. */
+  link(libraryId: string) {
+    this.libraryId = libraryId;
+    this.defaultLayout = false;
   }
 
   reset() {
@@ -581,7 +606,7 @@ export class Board {
       this.#setWidgets(keepLiveFields(entry.widgets, cloneWidgetInstances(this.widgets)));
     }
 
-    this.defaultLayout = entry.defaultLayout;
+    this.defaultLayout = entry.defaultLayout && !this.libraryId;
     if (selectedId && this.find(selectedId)) this.selectedId = selectedId;
   }
 

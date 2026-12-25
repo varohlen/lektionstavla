@@ -32,7 +32,7 @@ export class BoardLibrary {
   async saveAs(name: string, kind: BoardLibraryItemKind) {
     const board = this.#board.toPortable(name);
     const item = await saveBoardLibraryItem({ name, kind, board });
-    if (kind === "screen") this.#board.libraryId = item.id;
+    if (kind === "screen") this.#board.link(item.id);
     await this.refresh();
   }
 
