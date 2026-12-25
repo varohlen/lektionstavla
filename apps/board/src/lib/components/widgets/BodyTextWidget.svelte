@@ -1051,13 +1051,14 @@
 		font-family: var(--font-display, var(--body-text-default-font, var(--font-body)));
 	}
 
+	/* The same sizes as in `blockStylePresets`, which the menu shows for a heading without a chosen size. */
 	:global(.body-text-editor.tiptap h2) {
-		font-size: 1.35rem;
+		font-size: 1.5rem;
 		font-weight: 700;
 	}
 
 	:global(.body-text-editor.tiptap h3) {
-		font-size: 1.1rem;
+		font-size: 1.25rem;
 		font-weight: 700;
 	}
 
