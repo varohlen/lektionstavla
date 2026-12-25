@@ -108,6 +108,47 @@ test("the same template can be chosen again", async ({ page }) => {
   await expect(page.getByTitle("Infoga mall")).toHaveValue("");
 });
 
+/** The size that the text in a block is drawn with. */
+const getTextSize = (block: Locator) =>
+  block.evaluate((element) => {
+    let text: Element = element;
+    while (text.firstElementChild) text = text.firstElementChild;
+    return getComputedStyle(text).fontSize;
+  });
+
+for (const template of ["agenda", "checklist", "instruction"]) {
+  test(`the heading in the template ${template} has the size the menu shows`, async ({ page }) => {
+    await openBoard(page, [bodyText("")]);
+    await page.locator(".body-text-editor").click();
+    await page.getByTitle("Infoga mall").selectOption(template);
+    const heading = page.locator(".body-text-editor h2");
+    await heading.click();
+
+    await expect(page.getByTitle("Textstorlek")).toHaveValue("24px");
+    expect(await getTextSize(heading)).toBe("24px");
+  });
+}
+
+for (const [style, size] of [
+  ["h2", "24px"],
+  ["h3", "20px"],
+] as const) {
+  test(`${style} without a chosen size has the size the menu shows`, async ({ page }) => {
+    await openBoard(page, [bodyText(`<${style}>Sparad</${style}><p>Vald</p>`)]);
+    const headings = page.locator(`.body-text-editor ${style}`);
+    await headings.first().click();
+    await expect(page.getByTitle("Textstorlek")).toHaveValue(size);
+    expect(await getTextSize(headings.first())).toBe(size);
+
+    // Only the cursor is in the line, so the style menu gives its text no size of its own.
+    await page.locator(".body-text-editor p").first().click();
+    await page.getByTitle("Texttyp").selectOption(style);
+    await expect(headings).toHaveText(["Sparad", "Vald"]);
+    await expect(page.getByTitle("Textstorlek")).toHaveValue(size);
+    expect(await getTextSize(headings.last())).toBe(size);
+  });
+}
+
 for (const [name, choose] of [
   ["the mouse", (button: Locator) => button.click()],
   ["the keyboard", (button: Locator) => button.press("Enter")],
