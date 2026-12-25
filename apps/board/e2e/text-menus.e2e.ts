@@ -149,8 +149,14 @@ for (const [style, size] of [
   });
 }
 
-/** The browser tells the editor about a moved cursor a few milliseconds later. Nobody types that fast. */
-const cursorSettles = (page: Page) => page.waitForTimeout(50);
+/** With pauses, since the editor hears about a moved cursor a few milliseconds later. */
+async function moveCursor(page: Page, ...keys: string[]) {
+  await page.waitForTimeout(50);
+  for (const key of keys) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(50);
+  }
+}
 
 for (const [name, format] of [
   ["a size of its own", (page: Page) => page.getByTitle("Textstorlek").selectOption("32px")],
@@ -165,9 +171,7 @@ for (const [name, format] of [
     await text.locator("h2").selectText();
     await page.getByTitle("Typsnitt", { exact: true }).selectOption("sans");
     await format(page);
-    await cursorSettles(page);
-    await page.keyboard.press("End");
-    await cursorSettles(page);
+    await moveCursor(page, "End");
     await page.keyboard.press("Enter");
     await page.keyboard.type("Ny rad");
 
@@ -180,15 +184,27 @@ for (const [name, format] of [
   });
 }
 
+test("the line after a heading can be made a heading of full size", async ({ page }) => {
+  await openBoard(page, [bodyText("<h2>Agenda</h2><p>Sist</p>")]);
+  const headings = page.locator(".body-text-editor h2");
+  await headings.click();
+  await moveCursor(page, "End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Ny rad");
+  await page.getByTitle("Texttyp").selectOption("h2");
+
+  await expect(headings).toHaveText(["Agenda", "Ny rad"]);
+  await expect(page.getByTitle("Textstorlek")).toHaveValue("24px");
+  expect(await getTextSize(headings.last())).toBe("24px");
+});
+
 test("Enter in the middle of a heading keeps its size on both lines", async ({ page }) => {
   await openBoard(page, [
     bodyText('<h2><span style="font-size: 32px">Agenda</span></h2><p>Sist</p>'),
   ]);
   const headings = page.locator(".body-text-editor h2");
   await headings.click();
-  await page.keyboard.press("Home");
-  await page.keyboard.press("ArrowRight");
-  await cursorSettles(page);
+  await moveCursor(page, "Home", "ArrowRight");
   await page.keyboard.press("Enter");
 
   await expect(headings).toHaveText(["A", "genda"]);

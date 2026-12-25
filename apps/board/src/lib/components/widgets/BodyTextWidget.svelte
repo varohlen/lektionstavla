@@ -152,14 +152,9 @@
 					const { empty, $from: cursor } = ed.state.selection;
 					const { type, content } = cursor.parent;
 					const atEnd = content.size > 0 && cursor.parentOffset === content.size;
-					// Lists have their own Enter.
+					// Lists and quotes keep their own Enter.
 					if (!empty || type.name !== 'heading' || !atEnd || cursor.depth > 1) return false;
-					return ed
-						.chain()
-						.splitBlock()
-						.setFontSize(blockStylePresets.paragraph.fontSize)
-						.unsetBold()
-						.run();
+					return ed.chain().splitBlock().unsetFontSize().unsetBold().run();
 				}
 			};
 		}
