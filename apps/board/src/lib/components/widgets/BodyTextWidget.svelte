@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ResizeCorner } from '$lib/board';
 	import { onMount, onDestroy, untrack } from 'svelte';
-	import { Editor, type JSONContent } from '@tiptap/core';
+	import { Editor, Extension, type JSONContent } from '@tiptap/core';
 	import { FontFamily } from '@tiptap/extension-text-style/font-family';
 	import { FontSize } from '@tiptap/extension-text-style/font-size';
 	import StarterKit from '@tiptap/starter-kit';
@@ -142,6 +142,23 @@
 		h2: { fontSize: '24px', bold: true },
 		h3: { fontSize: '20px', bold: true }
 	};
+	/** Enter after a heading starts ordinary text. The size and weight of the heading would follow otherwise. */
+	const PlainLineAfterHeading = Extension.create({
+		name: 'plainLineAfterHeading',
+		priority: 1000,
+		addKeyboardShortcuts() {
+			return {
+				Enter: ({ editor: ed }) => {
+					const { empty, $from: cursor } = ed.state.selection;
+					const { type, content } = cursor.parent;
+					const atEnd = content.size > 0 && cursor.parentOffset === content.size;
+					// Lists and quotes keep their own Enter.
+					if (!empty || type.name !== 'heading' || !atEnd || cursor.depth > 1) return false;
+					return ed.chain().splitBlock().unsetFontSize().unsetBold().run();
+				}
+			};
+		}
+	});
 	const presetOptions = [
 		{ value: 'agenda', label: 'Agenda' },
 		{ value: 'checklist', label: 'Checklista' },
@@ -256,7 +273,8 @@
 				}),
 				TextStyle,
 				FontFamily,
-				FontSize
+				FontSize,
+				PlainLineAfterHeading
 			],
 			editorProps: {
 				attributes: {

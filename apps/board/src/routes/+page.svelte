@@ -432,7 +432,8 @@
 				</div>
 			{/if}
 
-			{#each board.ordered as widget (widget.id)}
+			<!-- Not in layer order, which `z-index` handles: an element that is moved loses the focus. -->
+			{#each board.widgets as widget (widget.id)}
 				<BoardWidget {board} {widget} onCountdownStart={prepareSound} />
 			{/each}
 		</section>
