@@ -140,8 +140,8 @@ for (const [style, size] of [
     await expect(page.getByTitle("Textstorlek")).toHaveValue(size);
     expect(await getTextSize(headings.first())).toBe(size);
 
-    // Only the cursor is in the line, so the style menu gives its text no size of its own.
     await page.locator(".body-text-editor p").first().click();
+    await moveCursor(page);
     await page.getByTitle("Texttyp").selectOption(style);
     await expect(headings).toHaveText(["Sparad", "Vald"]);
     await expect(page.getByTitle("Textstorlek")).toHaveValue(size);
@@ -196,6 +196,52 @@ test("the line after a heading can be made a heading of full size", async ({ pag
   await expect(headings).toHaveText(["Agenda", "Ny rad"]);
   await expect(page.getByTitle("Textstorlek")).toHaveValue("24px");
   expect(await getTextSize(headings.last())).toBe("24px");
+});
+
+test("a line written as body text can be made a heading of full size", async ({ page }) => {
+  await openBoard(page, [bodyText("")]);
+  const text = page.locator(".body-text-editor");
+  await text.click();
+  await page.getByTitle("Texttyp").selectOption("h3");
+  await page.getByTitle("Texttyp").selectOption("paragraph");
+  await moveCursor(page);
+  await page.keyboard.type("Ny rad");
+  await page.getByTitle("Texttyp").selectOption("h2");
+
+  await expect(text.locator("h2")).toHaveText("Ny rad");
+  await expect(page.getByTitle("Textstorlek")).toHaveValue("24px");
+  expect(await getTextSize(text.locator("h2"))).toBe("24px");
+});
+
+test("the style menu changes the whole line at the cursor and no other", async ({ page }) => {
+  const line = (word: string) => `<p><span style="font-size: 32px">${word}</span> liten</p>`;
+  await openBoard(page, [bodyText(line("Ett") + line("Stor") + line("Tre"))]);
+  const text = page.locator(".body-text-editor");
+  await text.locator("p").nth(1).click();
+  await moveCursor(page, "Home", "ArrowRight");
+  await page.getByTitle("Texttyp").selectOption("h2");
+
+  const heading = text.locator("h2");
+  await expect(heading).toHaveText("Stor liten");
+  for (const part of await heading.locator("strong").all()) {
+    await expect(part).toHaveCSS("font-size", "24px");
+  }
+  await expect(heading.locator("strong")).toHaveText(["Stor", " liten"]);
+  for (const other of await text.locator("p").all()) {
+    await expect(other.locator("span")).toHaveCSS("font-size", "32px");
+    await expect(other.locator("strong")).toHaveCount(0);
+  }
+
+  // The cursor stays where it was.
+  await moveCursor(page);
+  await page.keyboard.type("x");
+  await expect(heading).toHaveText("Sxtor liten");
+
+  await page.getByTitle("Texttyp").selectOption("paragraph");
+  const paragraph = text.locator("p").nth(1);
+  await expect(paragraph).toHaveText("Sxtor liten");
+  expect(await getTextSize(paragraph)).toBe("16px");
+  await expect(paragraph.locator("strong")).toHaveCount(0);
 });
 
 test("Enter in the middle of a heading keeps its size on both lines", async ({ page }) => {
