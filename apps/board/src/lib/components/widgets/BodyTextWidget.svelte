@@ -378,24 +378,28 @@
 		editor?.chain().focus().toggleTaskList().run();
 	}
 
+	/** Applies to the whole line at the cursor, as when its text is selected. */
 	function setBlockStyle(event: Event) {
+		if (!editor) return;
 		const style = (event.target as HTMLSelectElement).value as typeof currentBlockStyle;
 		const preset = blockStylePresets[style];
-		let changed = false;
+		let cursor: number | null = null;
 
-		if (style === 'paragraph') {
-			changed = Boolean(
-				editor?.chain().focus().setParagraph().setFontSize(preset.fontSize).unsetBold().run()
-			);
-			if (changed && editor) updateToolbarState(editor);
-			return;
-		}
-
-		const level = style === 'h2' ? 2 : 3;
-		changed = Boolean(
-			editor?.chain().focus().setHeading({ level }).setFontSize(preset.fontSize).setMark('bold').run()
-		);
-		if (changed && editor) updateToolbarState(editor);
+		const chain = editor.chain().focus();
+		if (style === 'paragraph') chain.setParagraph();
+		else chain.setHeading({ level: style === 'h2' ? 2 : 3 });
+		chain
+			.command(({ tr, commands }) => {
+				const { empty, $from: position } = tr.selection;
+				if (!empty || position.parent.content.size === 0) return true;
+				cursor = position.pos;
+				return commands.setTextSelection({ from: position.start(), to: position.end() });
+			})
+			.setFontSize(preset.fontSize);
+		if (preset.bold) chain.setMark('bold');
+		else chain.unsetBold();
+		chain.command(({ commands }) => cursor === null || commands.setTextSelection(cursor)).run();
+		updateToolbarState(editor);
 	}
 
 	function setFontSize(event: Event) {
